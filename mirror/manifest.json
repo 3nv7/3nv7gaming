@@ -1,0 +1,25 @@
+{
+  "build": 198,
+  "protocol": 11,
+  "launcher_version": "2.4.1",
+  "launcher_download_url": "https://cdn.3nv7.tech/envy/EnvyPlayv2.exe",
+  "runner_advisory": "Recommended: Vodka / Vodka-RDNA / VIctory (via AmericasLauncher) with D3D12 + DLSS/FSR + SDL3 runtimes installed.",
+  "game_advisory": "Required: GTA VI compatible with FasterMP Build 198 (Protocol 11).",
+  "server_address": "proxy.3nv7.tech:30120",
+  "server_fingerprint": "919883f386253a93cd0e2a7b50d7131ee14221b1c9b44196b7eea46d1125a9d7",
+  "files": [
+    {
+      "name": "sixm.dll",
+      "sha256": "35d9d7e9437bb80936dc083fada5702dce673713af437fa9318fee527ecf15bb",
+      "url": "https://cdn.3nv7.tech/envy/198/sixm.dll",
+      "fallback_url": "https://github.com/traidy2222/FasterMP/releases/download/p11.203/sixm.dll"
+    },
+    {
+      "name": "sixm_host.dll",
+      "sha256": "e24e3fc7bf353195d1ca037fc806887f07387b90db08beb0b78e3434d37bce11",
+      "url": "https://cdn.3nv7.tech/envy/198/sixm_host.dll",
+      "fallback_url": "https://github.com/traidy2222/FasterMP/releases/download/p11.203/sixm_host.dll"
+    }
+  ]
+}
+

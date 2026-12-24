@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnvyPlay v2 — ENVY Direct &amp; Failsafe Launcher</title>
+<style>
+  :root{
+    --bg:#060714; --panel:rgba(12,14,32,.78); --panel-hi:rgba(16,19,44,.9);
+    --line:rgba(255,255,255,.13); --cyan:#29e7ff; --mint:#00d4aa; --mint-ink:#03221b;
+    --pink:#ff4fd8; --hot:#ff2e7e; --gold:#ffd166; --violet:#8a4dff; --red:#f43f5e;
+    --ink:#f5f7ff; --muted:#a9b2d4;
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{width:100%;height:100%;background:#060714;color:var(--ink);font-family:"Bahnschrift","Segoe UI",system-ui,sans-serif;
+    overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+
+  .app{width:100vw;height:100vh;overflow:hidden;position:relative;
+    border:1px solid rgba(41,231,255,.32);
+    display:grid;grid-template-columns:70px 1fr;grid-template-rows:44px 1fr;background:#070817}
+
+  /* Vice Cinema Backdrop */
+  .bg-art{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+    background:
+      radial-gradient(circle at 72% 34%,rgba(255,79,216,.32),transparent 42%),
+      radial-gradient(circle at 82% 72%,rgba(41,231,255,.24),transparent 45%),
+      radial-gradient(circle at 22% 85%,rgba(138,77,255,.22),transparent 45%),
+      linear-gradient(155deg,#12092b 0%,#240d42 36%,#4b1659 54%,#101228 66%,#060814 100%)}
+  .bg-art svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.88}
+  .bg-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(96deg,rgba(6,7,20,.94) 0%,rgba(6,7,20,.76) 46%,rgba(6,7,20,.4) 76%,rgba(6,7,20,.68) 100%),
+               linear-gradient(180deg,rgba(6,7,20,.74) 0%,transparent 16%,transparent 82%,rgba(6,7,20,.92) 100%)}
+
+  /* Titlebar */
+  .titlebar{grid-column:1/-1;position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;
+    padding:0 12px 0 18px;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(7,8,20,.78);backdrop-filter:blur(14px)}
+  .tb-drag{flex:1;height:100%;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#d6def7}
+  .tb-mark{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:900;font-style:italic;
+    background:linear-gradient(135deg,var(--pink),var(--cyan));color:#080818}
+  .tb-ver{font-family:Consolas,monospace;font-size:10px;font-weight:800;letter-spacing:.08em;padding:2px 7px;border-radius:6px;
+    background:rgba(41,231,255,.12);border:1px solid rgba(41,231,255,.32);color:var(--cyan);text-transform:none}
+  .tb-pill{font-size:10px;letter-spacing:.11em;padding:3px 9px;border-radius:999px;background:rgba(0,212,170,.14);
+    border:1px solid rgba(0,212,170,.44);color:#52f2cd;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .tb-pill.warn{background:rgba(255,209,102,.15);border-color:rgba(255,209,102,.48);color:var(--gold)}
+  .tb-pill.fail{background:rgba(244,63,94,.16);border-color:rgba(244,63,94,.52);color:#fda4af}
+  .tb-pill i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+  .tb-win{display:flex;gap:6px}
+  .tb-win button{width:30px;height:26px;border-radius:6px;color:var(--muted);display:grid;place-items:center;font-size:13px;transition:background .15s,color .15s}
+  .tb-win button:hover{background:rgba(255,255,255,.1);color:#fff}
+  .tb-win button.cls:hover{background:var(--hot);color:#fff}
+
+  /* Left Icon Rail */
+  .rail{position:relative;z-index:4;display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:9px;
+    background:rgba(7,8,22,.78);border-right:1px solid rgba(255,255,255,.09);backdrop-filter:blur(14px)}
+  .rail button{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:var(--muted);position:relative;transition:all .16s ease}
+  .rail button:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .rail button.on{color:#fff;background:linear-gradient(135deg,rgba(41,231,255,.22),rgba(255,79,216,.22));
+    border:1px solid rgba(41,231,255,.5);box-shadow:0 0 18px rgba(41,231,255,.22)}
+  .rail button.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:3px;
+    background:linear-gradient(180deg,var(--cyan),var(--pink))}
+  .rail .badge{position:absolute;top:5px;right:5px;min-width:15px;height:15px;padding:0 4px;border-radius:99px;
+    font-size:9px;font-weight:800;display:grid;place-items:center;background:var(--gold);color:#1a1003}
+  .rail .badge.fail{background:var(--red);color:#fff}
+  .rail .badge.ok{background:var(--mint);color:#022119}
+  .rail .spacer{flex:1}
+  .rail .disc{color:#a5b4fc;background:rgba(88,101,242,.2);border:1px solid rgba(88,101,242,.4)}
+  .rail .disc:hover{background:#5865f2;color:#fff}
+
+  /* Main Fluid Stage */
+  .main{position:relative;z-index:3;padding:clamp(14px, 2.4vw, 26px) clamp(16px, 2.8vw, 30px) clamp(14px, 2vw, 20px);
+    display:grid;grid-template-columns:minmax(0, 1.22fr) minmax(0, .88fr);gap:clamp(14px, 2vw, 22px);
+    overflow-y:auto;overflow-x:hidden;min-height:0}
+  .main::-webkit-scrollbar{width:6px}.main::-webkit-scrollbar-thumb{background:rgba(41,231,255,.28);border-radius:99px}
+  .view{display:none}.view.on{display:contents}
+
+  /* Hero Left */
+  .hero{display:flex;flex-direction:column;justify-content:space-between;min-width:0;gap:12px}
+  .status-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700;
+    letter-spacing:.1em;text-transform:uppercase;background:var(--panel);border:1px solid var(--line);color:#d8e0fa;backdrop-filter:blur(10px)}
+  .chip.live{border-color:rgba(41,231,255,.5);color:#eafcff}
+  .chip.live i{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 9px var(--cyan)}
+  .chip.gold{border-color:rgba(255,209,102,.46);color:var(--gold)}
+
+  .brand-wrap{margin-top:clamp(4px, 1.4vh, 14px)}
+  .kicker{font-size:11.5px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--cyan)}
+  h1{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;margin:4px 0 8px;line-height:.92}
+  h1 em{font-size:clamp(42px, 5.8vw, 68px);font-weight:800;font-style:italic;letter-spacing:-.02em;
+    background:linear-gradient(95deg,#fff 14%,var(--cyan) 62%,var(--pink) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(41,231,255,.32))}
+  h1 span{font-size:clamp(14px, 1.7vw, 19px);font-weight:700;font-style:italic;letter-spacing:.08em;color:rgba(255,255,255,.78)}
+  .lede{font-size:clamp(12.5px, 1.2vw, 14px);line-height:1.48;color:#dbe2fa;max-width:520px}
+
+  /* Launch Panel */
+  .launch-panel{margin-top:auto;padding:clamp(12px, 1.5vw, 16px) clamp(14px, 1.8vw, 18px);border-radius:16px;background:var(--panel-hi);
+    border:1px solid rgba(41,231,255,.3);backdrop-filter:blur(14px);box-shadow:0 16px 40px rgba(0,0,0,.45)}
+  .mode-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .mode-group{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  .seg{display:inline-flex;padding:3px;border-radius:10px;background:rgba(0,0,0,.44);border:1px solid rgba(255,255,255,.1)}
+  .seg button{padding:6px 12px;border-radius:7px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);transition:all .15s;white-space:nowrap}
+  .seg button.on{background:rgba(41,231,255,.18);color:#fff;border:1px solid rgba(41,231,255,.45)}
+  .seg.console button.on{background:rgba(255,79,216,.2);border-color:rgba(255,79,216,.5);color:#fff}
+  .seg-lbl{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-left:2px}
+  .runner-tag{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .runner-tag b{color:#52f2cd}.runner-tag b.warn{color:var(--gold)}
+
+  .cta-row{display:flex;gap:10px;align-items:stretch}
+  .btn-play{flex:1;min-height:48px;height:clamp(46px, 6.8vh, 54px);border-radius:12px;display:flex;align-items:center;justify-content:center;gap:10px;
+    font-size:clamp(13px, 1.35vw, 15.5px);font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+    background:linear-gradient(125deg,var(--mint),var(--cyan));color:var(--mint-ink);
+    box-shadow:0 10px 30px rgba(41,231,255,.35);transition:transform .15s,box-shadow .18s}
+  .btn-play:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(41,231,255,.52)}
+  .btn-play.busy{background:linear-gradient(125deg,#ffd166,#ff8a4c);color:#1f1103}
+  .btn-sec{padding:0 15px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid var(--line);
+    font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#e5ebff;transition:all .15s;white-space:nowrap}
+  .btn-sec:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(41,231,255,.12)}
+
+  .prog-wrap{margin-top:11px}
+  .prog-meta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:5px;gap:10px}
+  .prog-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .prog-meta b{color:var(--cyan);flex-shrink:0}
+  .prog-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+  .prog-bar i{display:block;height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,var(--pink),var(--cyan));transition:width .28s ease}
+
+  .foot-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:10px;gap:8px}
+  .foot-meta code{font-family:Consolas,monospace;color:#c9d6ff;background:rgba(255,255,255,.08);padding:2px 6px;border-radius:5px}
+  .link-row{display:flex;gap:12px;align-items:center}
+  .link-btn{font-size:11px;color:var(--cyan);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  .link-btn:hover{color:#fff}
+
+  /* Cards & Right Column */
+  .side{display:flex;flex-direction:column;gap:12px;justify-content:center;min-width:0}
+  .card{padding:clamp(12px, 1.5vw, 16px) clamp(14px, 1.7vw, 18px);border-radius:15px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--pink),var(--cyan));opacity:.85}
+  .card.gold::before{background:linear-gradient(90deg,var(--gold),#ff9f43)}
+  .card.mint::before{background:linear-gradient(90deg,var(--mint),var(--cyan))}
+  .card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .card-tag{font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+  .card.gold .card-tag{color:var(--gold)}
+  .card.mint .card-tag{color:#52f2cd}
+  .card h3{font-size:clamp(15px, 1.45vw, 17px);font-style:italic;margin:4px 0 4px}
+  .card p{font-size:12.5px;line-height:1.45;color:#cfd7f2}
+
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .stat{padding:9px 11px;border-radius:10px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.08)}
+  .stat small{display:block;font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+  .stat b{display:block;font-size:16px;font-style:italic;margin-top:2px;color:#fff}
+  .stat b.g{color:#52f2cd}.stat b.y{color:var(--gold)}.stat b.r{color:#fda4af}
+
+  .news-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .news-item{padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  .news-item b{display:block;font-size:12.5px;color:#fff}
+  .news-item small{font-size:11px;color:var(--muted);line-height:1.4;display:block;margin-top:2px}
+
+  /* Full Panes (Checklist, Updates/Failsafe, Notes, Settings) */
+  .full-pane{grid-column:1/-1;display:flex;flex-direction:column;gap:12px;min-width:0}
+
+  .chk-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .chk-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;border-radius:11px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)}
+  .chk-row.ok{border-left:3px solid var(--mint)}
+  .chk-row.warn{border-left:3px solid var(--gold);background:rgba(255,209,102,.05)}
+  .chk-row.fail{border-left:3px solid var(--red);background:rgba(244,63,94,.07)}
+  .chk-left{display:flex;align-items:center;gap:11px;min-width:0}
+  .chk-ico{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-weight:900;font-size:13px;flex-shrink:0}
+  .chk-row.ok .chk-ico{background:rgba(0,212,170,.2);color:#52f2cd}
+  .chk-row.warn .chk-ico{background:rgba(255,209,102,.2);color:var(--gold)}
+  .chk-row.fail .chk-ico{background:rgba(244,63,94,.22);color:#fda4af}
+  .chk-txt b{display:block;font-size:13px;color:#fff}
+  .chk-txt small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px;word-break:break-word}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .code-box{margin-top:8px;padding:9px 11px;border-radius:9px;background:rgba(0,0,0,.48);border:1px solid rgba(41,231,255,.25);
+    font-family:Consolas,monospace;font-size:11.5px;color:#c9e8ff;word-break:break-all;user-select:text}
+
+  .set-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 13px;border-radius:11px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)}
+  .set-row b{display:block;font-size:13px}.set-row small{font-size:11px;color:var(--muted)}
+  .set-right{display:flex;align-items:center;gap:8px;max-width:100%}
+  .set-row input[type=text], .set-row select{width:min(330px, 42vw);padding:7px 10px;border-radius:8px;border:1px solid var(--line);
+    background:rgba(4,7,18,.82);font-size:12px;font-family:Consolas,monospace;color:#fff;user-select:text}
+  .btn-mini{padding:7px 12px;border-radius:8px;background:rgba(41,231,255,.16);border:1px solid rgba(41,231,255,.45);color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap}
+  .btn-mini:hover{background:rgba(41,231,255,.3)}
+  .btn-mini.gold{background:rgba(255,209,102,.18);border-color:rgba(255,209,102,.52);color:var(--gold)}
+  .btn-mini.mint{background:rgba(0,212,170,.2);border-color:rgba(0,212,170,.52);color:#52f2cd}
+  .btn-save{padding:9px 18px;border-radius:10px;background:linear-gradient(125deg,var(--mint),var(--cyan));color:var(--mint-ink);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+
+  /* Gated Emergency Failsafe Red Button (Locked while online services are healthy!) */
+  .fs-banner{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(244,63,94,.36);background:rgba(244,63,94,.08);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .fs-banner.locked{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
+  .fs-info{flex:1;min-width:220px}
+  .fs-info b{display:block;font-size:12.5px;letter-spacing:.04em;color:#fda4af}
+  .fs-banner.locked .fs-info b{color:var(--muted)}
+  .fs-info small{display:block;font-size:11px;color:var(--muted);line-height:1.4;margin-top:2px}
+  .btn-failsafe{padding:10px 16px;border-radius:10px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;transition:all .16s;
+    background:linear-gradient(125deg,#ef4444,#dc2626);color:#fff;border:1px solid #ff6b81;box-shadow:0 0 22px rgba(244,63,94,.45)}
+  .btn-failsafe:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 0 30px rgba(244,63,94,.7)}
+  .btn-failsafe:disabled{background:rgba(244,63,94,.12);color:rgba(253,164,175,.55);border-color:rgba(244,63,94,.25);box-shadow:none;cursor:not-allowed}
+  .trouble-note{margin-top:9px;padding:8px 11px;border-radius:9px;background:rgba(41,231,255,.08);border:1px solid rgba(41,231,255,.26);font-size:11px;color:#cfe7ff;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+  .toast{position:fixed;bottom:16px;right:18px;z-index:20;padding:10px 15px;border-radius:10px;
+    background:rgba(10,16,32,.96);border:1px solid rgba(41,231,255,.5);color:#fff;font-size:12px;
+    box-shadow:0 12px 30px rgba(0,0,0,.6);opacity:0;transform:translateY(10px);transition:all .2s ease;pointer-events:none;max-width:440px}
+  .toast.show{opacity:1;transform:translateY(0)}
+
+  @media (max-width: 900px){
+    .main,.grid-2{grid-template-columns:1fr}
+    .set-row input[type=text],.set-row select{width:min(280px, 64vw)}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bg-art">
+    <svg viewBox="0 0 1180 720" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffd166"/><stop offset="52%" stop-color="#ff4fd8"/><stop offset="100%" stop-color="#8a4dff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="grid" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#29e7ff" stop-opacity=".4"/><stop offset="100%" stop-color="#ff4fd8" stop-opacity=".06"/></linearGradient>
+      </defs>
+      <circle cx="830" cy="280" r="150" fill="url(#sun)" opacity=".72"/>
+      <path d="M540 450 L540 325 L575 325 L575 280 L615 280 L615 355 L650 355 L650 230 L695 230 L695 315 L735 315 L735 200 L785 200 L785 285 L825 285 L825 250 L870 250 L870 330 L915 330 L915 220 L960 220 L960 305 L1010 305 L1010 265 L1060 265 L1060 360 L1115 360 L1115 295 L1180 295 L1180 450 Z" fill="#09071a" opacity=".88"/>
+      <g stroke="url(#grid)" stroke-width="1.2">
+        <line x1="0" y1="450" x2="1180" y2="450"/>
+        <line x1="0" y1="490" x2="1180" y2="490"/>
+        <line x1="0" y1="545" x2="1180" y2="545"/>
+        <line x1="0" y1="620" x2="1180" y2="620"/>
+        <line x1="830" y1="450" x2="320" y2="720"/>
+        <line x1="830" y1="450" x2="580" y2="720"/>
+        <line x1="830" y1="450" x2="810" y2="720"/>
+        <line x1="830" y1="450" x2="1020" y2="720"/>
+      </g>
+      <path d="M1015 450 Q1030 350 1000 270 M1000 270 Q945 255 915 285 M1000 270 Q965 225 925 232 M1000 270 Q1040 222 1085 245 M1000 270 Q1055 258 1090 290" stroke="#080616" stroke-width="9" stroke-linecap="round" fill="none"/>
+    </svg>
+  </div>
+  <div class="bg-scrim"></div>
+
+  <!-- Titlebar -->
+  <header class="titlebar">
+    <div class="tb-drag" id="dragBar">
+      <span class="tb-mark">E</span>
+      <span>ENVYPLAY v2</span>
+      <span class="tb-ver" id="tbVer">v2.4.1</span>
+      <span class="tb-pill" id="readyPill" title="Open Launch Readiness Checklist"><i></i><span id="readyPillTxt">Checking System…</span></span>
+    </div>
+    <div class="tb-win">
+      <button id="btnMin" title="Minimize">—</button>
+      <button id="btnMax" title="Maximize / Restore">□</button>
+      <button id="btnClose" class="cls" title="Close">×</button>
+    </div>
+  </header>
+
+  <!-- Left Rail -->
+  <nav class="rail">
+    <button class="on" data-tab="home" title="Play &amp; Launch">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button data-tab="checklist" title="Launch Readiness Checklist">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span class="badge" id="railChkBadge">?</span>
+    </button>
+    <button data-tab="failsafe" title="Updates &amp; Failsafe Vault">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </button>
+    <button data-tab="notes" title="Server Patch Notes">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    </button>
+    <button data-tab="settings" title="Runner, Game &amp; Mirror Settings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+    </button>
+    <div class="spacer"></div>
+    <button class="disc" id="btnDiscord" title="Join ENVY Discord">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.2a18.4 18.4 0 0 0-5.6 0L8.6 3A19.8 19.8 0 0 0 3.7 4.4C.6 9-.2 13.5.2 18a20 20 0 0 0 6 3l1.3-2.1a12.7 12.7 0 0 1-2-.9l.5-.4a14 14 0 0 0 12 0l.5.4a12.7 12.7 0 0 1-2 .9L17.8 21a20 20 0 0 0 6-3c.5-5.2-.8-9.7-3.5-13.6Z"/></svg>
+    </button>
+  </nav>
+
+  <!-- Main Stage -->
+  <main class="main">
+    <!-- TAB 1: PLAY -->
+    <div class="view on" id="v-home">
+      <section class="hero">
+        <div>
+          <div class="status-row">
+            <span class="chip live"><i></i><span id="pingChip">US-East · Checking…</span></span>
+            <span class="chip">EN / ES Bilingual</span>
+            <span class="chip gold">Failsafe Protected</span>
+          </div>
+          <div class="brand-wrap">
+            <p class="kicker">1-Click Game &amp; Server Launcher</p>
+            <h1><em>ENVY</em><span>3NV7GAMING</span></h1>
+            <p class="lede">Boots your AmericasLauncher / Vodka / VIctory / Larp runner with all DLSS, FSR &amp; mod settings wired automatically and flies you straight into Leonida — with built-in offline failsafe protection.</p>
+          </div>
+        </div>
+
+        <div class="launch-panel">
+          <div class="mode-row">
+            <div class="mode-group">
+              <div class="seg" id="modeSeg">
+                <button class="on" data-mode="free" style="cursor:default">Free Roam RP</button>
+              </div>
+              <div class="seg console" id="consoleSeg" title="Choose your target console profile before launching">
+                <button data-console="ps5">PS5</button>
+                <button data-console="series-s">Series S</button>
+                <button class="on" data-console="series-x">Series X</button>
+              </div>
+            </div>
+            <span class="runner-tag">Runner: <b id="runnerName">Detecting…</b> · Game: <b id="gameName">Checking…</b> · FasterMP: <b id="sixmBadge">Checking…</b></span>
+          </div>
+          <div class="cta-row">
+            <button class="btn-play" id="playBtn">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span id="playTxt">Play &amp; Fly Into ENVY</span>
+            </button>
+            <button class="btn-sec" id="syncBtn" title="Run sixm-launcher.exe --install-only to sync &amp; verify FasterMP plugin">Sync FasterMP</button>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-meta"><span id="progStatus">Ready — 1-click launch + direct auto-connect armed</span><b id="progPct">100%</b></div>
+            <div class="prog-bar"><i id="progBar"></i></div>
+          </div>
+          <div class="foot-meta">
+            <span>Direct Endpoint: <code id="footAddr">proxy.3nv7.tech:30120</code></span>
+            <div class="link-row">
+              <button class="link-btn" id="btnOpenSixmHome" title="Open the connected FasterMP Windows Launcher app (pre-synced with your runner &amp; game)">FasterMP App</button>
+              <button class="link-btn" id="btnSyncAmericasHome" title="Import runner, game path, DLSS/FSR settings &amp; working mods from AmericasLauncher">Sync AmericasLauncher</button>
+              <button class="link-btn" id="btnCopyJoinHome" title="Copy F9 console direct join command (works even if master list is offline)">Copy F9 Join</button>
+              <button class="link-btn" id="btnDirectUri" title="Open sixm://join link if GTA VI is already running">Direct Join</button>
+            </div>
+          </div>
+          <div class="trouble-note">
+            <span>Launch issue? Verify your runner &amp; runtimes in <b>AmericasLauncher</b>, then click <b>Sync AmericasLauncher</b>.</span>
+            <button class="btn-mini" id="btnOpenAmericasHome">Open AmericasLauncher</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="card mint">
+          <div class="card-head">
+            <span class="card-tag">Pre-Flight System Check</span>
+            <button class="btn-mini mint" id="btnOpenChecklist">Open Checklist →</button>
+          </div>
+          <h3 id="homeChkTitle">Checking your setup…</h3>
+          <div class="stat-grid">
+            <div class="stat"><small>Readiness</small><b class="g" id="homeReadyStat">—</b></div>
+            <div class="stat"><small>Failsafe Vault</small><b class="y" id="homeVaultStat">—</b></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="card-tag">Live Now · Build 198</span>
+          <h3>LCPD Police, Car Mods &amp; Decor</h3>
+          <div class="news-list">
+            <div class="news-item"><b>LCPD Police Career &amp; MDT (F5)</b><small>Walk-in 2-floor Hamlet PD HQ, 10-min salary, tickets, impound, uniforms, fleet &amp; 100+ MPH speeding calls.</small></div>
+            <div class="news-item"><b>Owned-Car Mod Sync &amp; Vanity Plates</b><small>Native Mod Shop builds save permanently to your Garage &amp; sync to friends + $500 custom plates.</small></div>
+            <div class="news-item"><b>Decor Studio &amp; Native GTA VI GPS</b><small>Customize houses with raycast placement + real minimap road routes everywhere.</small></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- TAB 2: LAUNCH READINESS CHECKLIST -->
+    <div class="view" id="v-checklist">
+      <div class="full-pane">
+        <div class="card mint">
+          <div class="card-head">
+            <div>
+              <span class="card-tag">Launch Readiness Diagnostics</span>
+              <h3>What You Need to Launch Perfectly</h3>
+            </div>
+            <div class="link-row">
+              <button class="btn-mini gold" id="btnSyncAmericasChk">Sync From AmericasLauncher</button>
+              <button class="btn-mini" id="btnAutoDetect">Auto-Detect Runner</button>
+              <button class="btn-mini mint" id="btnRefreshChk">Re-Check All</button>
+            </div>
+          </div>
+          <p id="chkSummary">Scanning your runner, game executable, graphics runtimes, WebView2, FasterMP Build 198 DLLs &amp; offline failsafe vault…</p>
+          <div class="chk-list" id="chkList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: UPDATES & FAILSAFE VAULT -->
+    <div class="view" id="v-failsafe">
+      <div class="full-pane">
+        <div class="grid-2">
+          <div class="card gold">
+            <span class="card-tag">Updates Center</span>
+            <h3>Versions &amp; Required Updates</h3>
+            <div class="news-list">
+              <div class="news-item">
+                <b>EnvyPlay Launcher</b>
+                <small id="updLauncherTxt">Installed v2.0.0 · Checking ENVY mirror…</small>
+              </div>
+              <div class="news-item">
+                <b>FasterMP Client &amp; Host Mods</b>
+                <small id="updModTxt">Server requires Build 198 (Protocol 11)</small>
+              </div>
+              <div class="news-item">
+                <b>Game Runner (Vodka / VIctory / Larp)</b>
+                <small id="updRunnerTxt">Detecting runner file info…</small>
+              </div>
+              <div class="news-item">
+                <b>Game Build Compatibility</b>
+                <small id="updGameTxt">Required: GTA VI compatible with FasterMP Build 198</small>
+              </div>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-mini mint" id="btnSyncFailsafe">Sync FasterMP Plugin</button>
+              <button class="btn-mini" id="btnCheckUpdates">Check Mirror Now</button>
+              <button class="btn-mini gold" id="btnDlLauncher" style="display:none">Download New Launcher</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <span class="card-tag">Offline Failsafe Protection</span>
+            <h3>Emergency Failsafe &amp; Local Vault</h3>
+            <p>Your Local Failsafe Vault caches your working <code>sixm.dll</code> and <code>sixm_host.dll</code> right inside <code>EnvyPlayv2\mods\</code>. The red <b>Emergency Failsafe</b> button ONLY unlocks if GitHub &amp; ENVY Mirrors are taken down.</p>
+            <div class="stat-grid">
+              <div class="stat"><small>Online Services</small><b id="fsMirrorTxt" style="font-size:13px">—</b></div>
+              <div class="stat"><small>Local Vault</small><b class="y" id="fsVaultTxt" style="font-size:13px">—</b></div>
+            </div>
+            <div class="fs-banner locked" id="fsBanner">
+              <div class="fs-info">
+                <b id="fsGateTitle">🔒 Emergency Failsafe Locked (Online Services Active)</b>
+                <small id="fsGateDesc">Only unlocks if GitHub &amp; ENVY Mirrors go offline. If normal launch fails, open AmericasLauncher to check your runner, then click Sync From AmericasLauncher.</small>
+              </div>
+              <button class="btn-failsafe" id="btnEmergencyFailsafe" disabled>Emergency Failsafe</button>
+            </div>
+            <div style="margin-top:11px;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-mini gold" id="btnBackupVault">Cache Working Mods to Vault</button>
+              <button class="btn-mini" id="btnOpenAmericasFs">Open AmericasLauncher</button>
+              <button class="btn-mini" id="btnInstallRt2">Install Graphics Runtimes</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <span class="card-tag">Master-List-Down Emergency Direct Join</span>
+              <h3>Direct Connect Without Any Public Server List</h3>
+            </div>
+            <div class="link-row">
+              <button class="btn-mini" id="btnCopyJoinFs">Copy F9 Join Command</button>
+              <button class="btn-mini mint" id="btnDirectUriFs">Launch sixm://join</button>
+            </div>
+          </div>
+          <p>If FasterMP's public server list is ever offline, press <b>F9</b> in-game and paste this verified command (includes ENVY's pinned TLS fingerprint):</p>
+          <div class="code-box" id="directCmdBox">join proxy.3nv7.tech:30120 919883f386253a93cd0e2a7b50d7131ee14221b1c9b44196b7eea46d1125a9d7</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: PATCH NOTES -->
+    <div class="view" id="v-notes">
+      <div class="full-pane">
+        <div class="card">
+          <span class="card-tag">Changelog</span>
+          <h3>ENVY Build 198 Mega Update</h3>
+          <div class="news-list">
+            <div class="news-item"><b>LCPD Police Career, MDT (F5) &amp; Walk-In Hamlet PD HQ</b><small>2-floor walk-in precinct (/pd), 10-min active salary ($750–$3,000), tickets (40% commission), impound (+$400), 7 uniforms, 8 patrol units &amp; /siren traffic yield.</small></div>
+            <div class="news-item"><b>Owned-Car Customization, Sync &amp; Custom Vanity Plates</b><small>Native Mod Shop builds save permanently across Garage, Property &amp; Valet and sync to friends + $500 custom plates (/plate).</small></div>
+            <div class="news-item"><b>100+ MPH NPC Witness Speeding</b><small>Rare civilian 911 speeding reports when flying 100+ MPH past street NPCs at 0★ (never interferes with heists or existing wanted stars).</small></div>
+            <div class="news-item"><b>House &amp; Yard Decorating Studio</b><small>Phone (K) &gt; Property &gt; Decorate: raycast placement, floor snap, blueprints, clutter hider &amp; Keep NPCs Out.</small></div>
+            <div class="news-item"><b>True Native GTA VI GPS + Envy Casino &amp; Resort</b><small>Real minimap road routes everywhere + Blackjack (3:2), Roulette (36×), Progressive Jackpot Slots &amp; Free Daily Wheel.</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: SETTINGS -->
+    <div class="view" id="v-settings">
+      <div class="full-pane">
+        <div class="card">
+          <span class="card-tag">Runner, Game &amp; Failsafe Configuration</span>
+          <h3>Paths, Launch Arguments &amp; Mirror</h3>
+          <div class="news-list">
+            <div class="set-row">
+              <div><b>FasterMP Windows Launcher (sixm-launcher.exe)</b><small id="sixmSyncMeta">Automatically installs &amp; updates FasterMP when you click Play</small></div>
+              <div class="set-right">
+                <input id="inSixmPath" type="text" placeholder="E:\SixM-Windows-Launcher\sixm-launcher.exe">
+                <button class="btn-mini" id="btnBrowseSixm">Browse…</button>
+                <button class="btn-mini mint" id="btnSyncSixmSet">Sync Now</button>
+                <button class="btn-mini" id="btnOpenSixmSet">Open App</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div><b>Auto-Sync FasterMP Plugin On Every Play (Recommended)</b><small>Runs sixm-launcher.exe --install-only silently before launching so FasterMP is always connected</small></div>
+              <div class="set-right"><input id="inSyncSixmLaunch" type="checkbox" checked style="width:18px;height:18px;accent-color:#29e7ff"></div>
+            </div>
+            <div class="set-row">
+              <div><b>AmericasLauncher Directory Sync</b><small id="alSyncMeta">Point to your AmericasLauncher folder to sync runner, game path, DLSS/FSR settings &amp; working mods</small></div>
+              <div class="set-right">
+                <input id="inAmericasDir" type="text" readonly placeholder="Click Browse &amp; Sync to import AmericasLauncher settings">
+                <button class="btn-mini gold" id="btnSyncAmericasSet">Browse &amp; Sync…</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div><b>Runner Executable (Vodka / VIctory / LarpCity)</b><small>Pick vodka.exe or victory.exe inside your AmericasLauncher runner folder</small></div>
+              <div class="set-right">
+                <input id="inRunner" type="text" placeholder="C:\...\vodka\target\release\vodka.exe">
+                <button class="btn-mini" id="btnBrowseRunner">Browse…</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div><b>Game Executable ({gameExe})</b><small>Required by Vodka / VIctory so 1-click Play boots the game automatically</small></div>
+              <div class="set-right">
+                <input id="inGame" type="text" placeholder="C:\Games\...\Game.exe">
+                <button class="btn-mini" id="btnBrowseGame">Browse…</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div><b>Console Profile / Build Target</b><small id="consoleFlagHint">Pick PS5, Xbox Series S, or Xbox Series X (overrides AmericasLauncher auto-sync)</small></div>
+              <div class="set-right">
+                <select id="inConsole">
+                  <option value="ps5">PlayStation 5 (PS5)</option>
+                  <option value="series-s">Xbox Series S</option>
+                  <option value="series-x">Xbox Series X</option>
+                  <option value="low-spec">Low-Spec (8 GB / Fallback)</option>
+                  <option value="none">Runner Default (No --console Flag)</option>
+                </select>
+              </div>
+            </div>
+            <div class="set-row">
+              <div><b>Runner Launch Profile</b><small>Auto selects "run {gameExe} --execute" for Vodka/VIctory or "play {gameExe}" for SandBar</small></div>
+              <div class="set-right">
+                <select id="inProfile">
+                  <option value="auto">Auto-Detect (Recommended)</option>
+                  <option value="vodka">Vodka / VIctory-Bogdy (run "{gameExe}" --execute)</option>
+                  <option value="sandbar">VIctory - SandBar (play "{gameExe}")</option>
+                  <option value="direct">Standalone Launcher (No Args)</option>
+                </select>
+              </div>
+            </div>
+            <div class="set-row">
+              <div><b>Custom Launch Args Override (Optional)</b><small>Leave blank for auto. Use {gameExe} placeholder if needed.</small></div>
+              <div class="set-right"><input id="inCustomArgs" type="text" placeholder='run "{gameExe}" --execute'></div>
+            </div>
+            <div class="set-row">
+              <div><b>Direct Server Address</b><small>Pinned with ENVY's TLS certificate fingerprint (works offline of master list)</small></div>
+              <div class="set-right"><input id="inServer" type="text" value="proxy.3nv7.tech:30120"></div>
+            </div>
+            <div class="set-row">
+              <div><b>Self-Hosted Failsafe Mirror URL</b><small>Your own manifest.json serving Build 198 DLLs &amp; launcher advisories</small></div>
+              <div class="set-right"><input id="inMirror" type="text" value="https://cdn.3nv7.tech/envy/manifest.json"></div>
+            </div>
+            <div class="set-row">
+              <div><b>Auto Mod Sync Before Every Launch (Optional)</b><small>Off by default for instant 1-click launch; use the Mod Sync button whenever needed</small></div>
+              <div class="set-right"><input id="inAutoSync" type="checkbox" style="width:18px;height:18px;accent-color:#29e7ff"></div>
+            </div>
+          </div>
+          <div style="margin-top:14px;display:flex;justify-content:flex-end">
+            <button class="btn-save" id="btnSaveSet">Save Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const hasHost = !!(window.chrome && window.chrome.webview);
+  const send = obj => { if (hasHost) window.chrome.webview.postMessage(obj); };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  let mode = 'free', consoleMode = 'series-x', busy = false, toastTimer = 0, latestLauncherUrl = '';
+
+  function showToast(txt) {
+    const el = $('toast');
+    el.textContent = txt;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 4000);
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.rail button[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + name));
+  }
+
+  // Native window controls
+  $('dragBar').addEventListener('mousedown', e => { if (e.button === 0 && e.detail === 1 && !e.target.closest('#readyPill')) send({ action: 'drag' }); });
+  $('dragBar').addEventListener('dblclick', e => { if (!e.target.closest('#readyPill')) send({ action: 'maximize' }); });
+  $('btnMin').onclick = () => send({ action: 'minimize' });
+  $('btnMax').onclick = () => send({ action: 'maximize' });
+  $('btnClose').onclick = () => send({ action: 'close' });
+  $('btnDiscord').onclick = () => send({ action: 'discord' });
+  $('readyPill').onclick = () => switchTab('checklist');
+  $('btnOpenChecklist').onclick = () => switchTab('checklist');
+
+  document.querySelectorAll('.rail button[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#modeSeg button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    mode = b.dataset.mode;
+  }));
+
+  function syncConsoleUi(val) {
+    consoleMode = val || 'series-x';
+    document.querySelectorAll('#consoleSeg button').forEach(x => x.classList.toggle('on', x.dataset.console === consoleMode));
+    if ($('inConsole')) $('inConsole').value = consoleMode;
+  }
+
+  document.querySelectorAll('#consoleSeg button').forEach(b => b.addEventListener('click', () => {
+    const val = b.dataset.console;
+    syncConsoleUi(val);
+    if (hasHost) send({ action: 'set_console', consoleMode: val });
+    else showToast(`Console profile set to ${b.textContent} (preview)`);
+  }));
+
+  function setBusy(on, label) {
+    busy = on;
+    $('playBtn').classList.toggle('busy', on);
+    $('playTxt').textContent = on ? (label || 'Launching…') : 'Play & Fly Into ENVY';
+  }
+
+  function triggerModSync() {
+    if (busy) return;
+    if (!hasHost) return showToast('Preview mode — run EnvyPlayv2.exe to sync FasterMP!');
+    setBusy(true, 'Syncing FasterMP…');
+    $('progPct').textContent = '10%'; $('progBar').style.width = '10%';
+    $('progStatus').textContent = 'Syncing FasterMP plugin via sixm-launcher.exe…';
+    send({ action: 'sync_sixm' });
+  }
+
+  $('playBtn').onclick = () => {
+    if (busy) return;
+    if (!hasHost) return showToast('Preview mode — run EnvyPlayv2.exe to launch!');
+    setBusy(true, 'Launching…');
+    $('progPct').textContent = '15%'; $('progBar').style.width = '15%';
+    $('progStatus').textContent = 'Preparing 1-click launch + ENVY auto-connect…';
+    send({ action: 'launch', mode });
+  };
+  $('syncBtn').onclick = triggerModSync;
+  $('btnSyncFailsafe').onclick = triggerModSync;
+
+  $('btnCopyJoinHome').onclick = () => send({ action: 'copy_join' });
+  $('btnOpenSixmHome').onclick = () => send({ action: 'open_sixm' });
+  $('btnBrowseSixm').onclick = () => send({ action: 'browse_sixm' });
+  $('btnSyncSixmSet').onclick = triggerModSync;
+  $('btnOpenSixmSet').onclick = () => send({ action: 'open_sixm' });
+  $('btnSyncAmericasHome').onclick = () => send({ action: 'sync_americas_quick' });
+  $('btnOpenAmericasHome').onclick = () => send({ action: 'open_americas' });
+  $('btnOpenAmericasFs').onclick = () => send({ action: 'open_americas' });
+  $('btnSyncAmericasChk').onclick = () => send({ action: 'sync_americas' });
+  $('btnSyncAmericasSet').onclick = () => send({ action: 'sync_americas' });
+  $('btnEmergencyFailsafe').onclick = () => {
+    if (busy || $('btnEmergencyFailsafe').disabled) return;
+    if (!hasHost) return showToast('Emergency Failsafe offline launch armed (preview)!');
+    setBusy(true, 'Failsafe Launching…');
+    $('progPct').textContent = '20%'; $('progBar').style.width = '20%';
+    $('progStatus').textContent = 'EMERGENCY FAILSAFE: Restoring local vault & launching offline…';
+    send({ action: 'failsafe_launch', mode });
+  };
+  $('btnCopyJoinFs').onclick = () => send({ action: 'copy_join' });
+  $('btnDirectUri').onclick = () => send({ action: 'direct_uri' });
+  $('btnDirectUriFs').onclick = () => send({ action: 'direct_uri' });
+  $('btnAutoDetect').onclick = () => send({ action: 'autodetect' });
+  $('btnRefreshChk').onclick = () => send({ action: 'refresh' });
+  $('btnCheckUpdates').onclick = () => send({ action: 'refresh' });
+  $('btnBackupVault').onclick = () => send({ action: 'backup_vault' });
+  $('btnInstallRt2').onclick = () => send({ action: 'install_runtimes' });
+  $('btnBrowseRunner').onclick = () => send({ action: 'browse_runner' });
+  $('btnBrowseGame').onclick = () => send({ action: 'browse_game' });
+  $('btnDlLauncher').onclick = () => { if (latestLauncherUrl) send({ action: 'open_url', url: latestLauncherUrl }); };
+
+  $('btnSaveSet').onclick = () => send({
+    action: 'save_settings',
+    runnerPath: $('inRunner').value,
+    gameExePath: $('inGame').value,
+    consoleMode: $('inConsole').value,
+    launchProfile: $('inProfile').value,
+    customArgs: $('inCustomArgs').value,
+    serverAddress: $('inServer').value,
+    mirrorUrl: $('inMirror').value,
+    autoSync: $('inAutoSync').checked,
+    sixmLauncherPath: $('inSixmPath').value,
+    syncSixMBeforeLaunch: $('inSyncSixmLaunch').checked
+  });
+
+  function renderState(d) {
+    if ($('tbVer') && d.appVersion) $('tbVer').textContent = 'v' + d.appVersion;
+    $('pingChip').textContent = d.pingLabel || 'US-East · Direct-Join Ready';
+    const rEl = $('runnerName');
+    rEl.textContent = d.runnerPath ? (d.runnerName + ' ✓') : 'Not Set';
+    rEl.classList.toggle('warn', !d.runnerPath);
+    const gEl = $('gameName');
+    gEl.textContent = d.gameExePath ? (d.gameName + ' ✓') : 'Pick in Checklist';
+    gEl.classList.toggle('warn', !d.gameExePath);
+    const sEl = $('sixmBadge');
+    if (sEl) {
+      if (d.sixmLauncherFound && d.sixmBuild > 0) { sEl.textContent = `Build ${d.sixmBuild} ✓`; sEl.className = ''; }
+      else if (d.sixmLauncherFound) { sEl.textContent = 'Linked ✓'; sEl.className = ''; }
+      else { sEl.textContent = 'Not Linked'; sEl.className = 'warn'; }
+    }
+
+    $('footAddr').textContent = d.serverAddress || 'proxy.3nv7.tech:30120';
+    $('directCmdBox').textContent = d.directJoinCmd || '';
+
+    const checks = Array.isArray(d.checks) ? d.checks : [];
+    const fails = checks.filter(c => c.Status === 'fail').length;
+    const warns = checks.filter(c => c.Status === 'warn').length;
+    const passed = d.passedCount || 0, total = d.totalCount || checks.length;
+
+    // Top pill & rail badge
+    const pill = $('readyPill');
+    pill.className = 'tb-pill' + (fails > 0 ? ' fail' : warns > 0 ? ' warn' : '');
+    $('readyPillTxt').textContent = fails > 0 ? `${fails} Missing · Open Checklist` : warns > 0 ? `${passed}/${total} Ready (${warns} Tips)` : `All ${total}/${total} Ready ✓`;
+
+    const rb = $('railChkBadge');
+    rb.className = 'badge' + (fails > 0 ? ' fail' : warns > 0 ? '' : ' ok');
+    rb.textContent = fails > 0 ? String(fails) : warns > 0 ? '!' : '✓';
+
+    // Home readiness card
+    $('homeChkTitle').textContent = fails > 0 ? `${fails} requirement(s) missing before launch` : 'Ready to fly straight into Leonida!';
+    const hs = $('homeReadyStat');
+    hs.textContent = `${passed} / ${total} Checks`;
+    hs.className = fails > 0 ? 'r' : warns > 0 ? 'y' : 'g';
+    const hv = $('homeVaultStat');
+    hv.textContent = d.hasLocalVault ? 'Cached ✓' : 'Not Cached';
+    hv.className = d.hasLocalVault ? 'g' : 'y';
+
+    // Checklist rows
+    $('chkSummary').textContent = `${passed} of ${total} launch checks passed. Click any action button below to fix missing files automatically.`;
+    $('chkList').innerHTML = checks.map(c => {
+      const ico = c.Status === 'ok' ? '✓' : (c.Status === 'warn' ? '!' : '✕');
+      const btnCls = c.Status === 'fail' ? 'btn-mini gold' : 'btn-mini';
+      const btnHtml = c.FixAction ? `<button class="${btnCls}" data-fix="${esc(c.FixAction)}">${esc(c.FixLabel || 'Fix')}</button>` : '';
+      return `<div class="chk-row ${esc(c.Status)}">
+        <div class="chk-left">
+          <span class="chk-ico">${ico}</span>
+          <div class="chk-txt"><b>${esc(c.Title)}</b><small>${esc(c.Detail)}</small></div>
+        </div>
+        ${btnHtml}
+      </div>`;
+    }).join('');
+    $('chkList').querySelectorAll('[data-fix]').forEach(b => {
+      b.onclick = () => {
+        const a = b.dataset.fix;
+        if (a === 'sync_sixm') triggerModSync();
+        else if (a === 'verify') send({ action: 'verify' });
+        else send({ action: a });
+      };
+    });
+
+    // Updates & Failsafe tab
+    const updAvail = d.manifestLauncherVer && d.appVersion && d.manifestLauncherVer !== d.appVersion;
+    $('updLauncherTxt').textContent = updAvail
+      ? `Installed v${d.appVersion} · UPDATE AVAILABLE: v${d.manifestLauncherVer}!`
+      : `Installed v${d.appVersion || '2.0.0'} · Up to date (${d.mirrorSource || 'Pinned'})`;
+    latestLauncherUrl = d.manifestLauncherUrl || '';
+    $('btnDlLauncher').style.display = (updAvail && latestLauncherUrl) ? 'inline-block' : 'none';
+
+    $('updModTxt').textContent = `ENVY Server requires Build ${d.manifestBuild || 198} (Protocol 11) · Mods folder: ${d.modsDir || 'Select runner first'}`;
+    $('updRunnerTxt').textContent = `${d.runnerFileInfo || 'Not detected'} — ${d.runnerAdvisory || ''}`;
+    $('updGameTxt').textContent = `${d.gameAdvisory || ''}`;
+    const fsUnlocked = d.failsafeUnlocked === true;
+    $('fsMirrorTxt').textContent = fsUnlocked ? 'UPSTREAM DOWN' : (d.githubOnline ? 'GitHub Online ✓' : 'Mirror Online ✓');
+    $('fsMirrorTxt').className = fsUnlocked ? 'r' : 'g';
+    $('fsVaultTxt').textContent = d.vaultSummary || 'Empty';
+
+    // Strictly Gated Red Emergency Failsafe Button
+    const fsBanner = $('fsBanner'), fsBtn = $('btnEmergencyFailsafe');
+    fsBanner.classList.toggle('locked', !fsUnlocked);
+    fsBtn.disabled = !fsUnlocked;
+    fsBtn.textContent = fsUnlocked ? '🚨 EMERGENCY FAILSAFE LAUNCH' : '🔒 FAILSAFE LOCKED';
+    $('fsGateTitle').textContent = fsUnlocked
+      ? '🚨 EMERGENCY FAILSAFE UNLOCKED (UPSTREAM DOWN)'
+      : '🔒 Emergency Failsafe Locked (Online Services Active)';
+    $('fsGateDesc').textContent = d.failsafeReason || 'Only unlocks when GitHub & ENVY Mirrors are unreachable.';
+
+    // Settings inputs
+    $('inAmericasDir').value = d.americasDir || '';
+    const dataNote = d.vodkaDataDir ? ` · GTA VI Data: ${d.vodkaDataDir}` : '';
+    const cfgNote = d.americasConfigPath ? ` · Live auto-sync active` : '';
+    $('alSyncMeta').textContent = d.lastAmericasSync
+      ? `Synced ${d.lastAmericasSync} (${d.syncedEnvCount || 0} env vars${dataNote}${cfgNote}). Auto-syncs before every Play!`
+      : 'Point to your AmericasLauncher folder to live-sync GTA VI settings (LARP_DATA_DIR, graphics, keybinds, args & mods).';
+    $('inRunner').value = d.runnerPath || '';
+    $('inGame').value = d.gameExePath || '';
+    syncConsoleUi(d.consoleMode || 'series-x');
+    if ($('consoleFlagHint') && d.consoleFlagNote) $('consoleFlagHint').textContent = d.consoleFlagNote;
+    $('inProfile').value = d.launchProfile || 'auto';
+    $('inCustomArgs').value = d.customArgs || '';
+    $('inServer').value = d.serverAddress || 'proxy.3nv7.tech:30120';
+    $('inMirror').value = d.mirrorUrl || 'https://cdn.3nv7.tech/envy/manifest.json';
+    $('inAutoSync').checked = d.autoSync === true;
+    $('inSixmPath').value = d.sixmLauncherPath || '';
+    $('inSyncSixmLaunch').checked = d.syncSixMBeforeLaunch !== false;
+    $('sixmSyncMeta').textContent = d.sixmLauncherFound
+      ? (d.lastSixMSync
+          ? `Synced ${d.lastSixMSync}${d.sixmBuild ? ' · Build ' + d.sixmBuild : ''} · Auto-syncs on Play: ${d.syncSixMBeforeLaunch !== false ? 'ON' : 'OFF'}`
+          : `Connected to ${d.sixmLauncherPath} · Click Sync Now or Play to update FasterMP`)
+      : 'Browse to E:\\SixM-Windows-Launcher\\sixm-launcher.exe (or place in EnvyPlayv2\\sixm-launcher\\).';
+  }
+
+  if (hasHost) {
+    window.chrome.webview.addEventListener('message', ev => {
+      const d = ev.data || {};
+      if (d.type === 'init') renderState(d);
+      else if (d.type === 'progress') {
+        const p = Math.max(0, Math.min(100, Number(d.pct) || 0));
+        $('progPct').textContent = p + '%'; $('progBar').style.width = p + '%';
+        $('progStatus').textContent = d.text || '';
+      } else if (d.type === 'done') {
+        setBusy(false);
+        $('progPct').textContent = d.ok ? '100%' : '!';
+        $('progBar').style.width = d.ok ? '100%' : '20%';
+        $('progStatus').textContent = d.text || (d.ok ? 'Done!' : 'Action required');
+        showToast(d.text || '');
+      } else if (d.type === 'toast') {
+        showToast(d.text || '');
+      }
+    });
+  } else {
+    // Preview mock when opened directly in browser
+    renderState({
+      appVersion: '2.4.1', runnerPath: 'C:\\Games\\vodka\\target\\release\\vodka.exe', runnerName: 'vodka',
+      sixmLauncherPath: 'E:\\SixM-Windows-Launcher\\sixm-launcher.exe', sixmLauncherFound: true, sixmSettingsSynced: true, sixmBuild: 199, syncSixMBeforeLaunch: true,
+      consoleMode: 'series-x', consoleFlagNote: 'Passing --console series-x',
+      americasDir: 'C:\\Users\\Administrator\\Desktop\\AmericasLauncher-v3.4.7-win-x64', lastAmericasSync: '2026-12-22 19:25 UTC', syncedEnvCount: 6,
+      runnerFileInfo: 'vodka.exe · Updated 2026-12-22', gameExePath: 'C:\\Games\\GTAVI\\Game.exe', gameName: 'Game.exe',
+      pingLabel: 'US-East · Online · 34 ms', passedCount: 7, totalCount: 8, allReady: true, hasLocalVault: true,
+      vaultSummary: 'Protected (2/2 working DLLs cached offline)', mirrorOnline: !location.search.includes('down'),
+      githubOnline: !location.search.includes('down'), failsafeUnlocked: location.search.includes('down'),
+      failsafeReason: location.search.includes('down')
+        ? 'UPSTREAM DOWN — GitHub & ENVY Mirror are unreachable. Emergency Failsafe Launch is UNLOCKED!'
+        : 'Locked — normal online services (GitHub) are active. Use normal Play or verify in AmericasLauncher.',
+      mirrorSource: 'Self-Hosted Mirror (cdn.3nv7.tech)',
+      manifestBuild: 198, manifestLauncherVer: '2.1.0',
+      directJoinCmd: 'join proxy.3nv7.tech:30120 919883f386253a93cd0e2a7b50d7131ee14221b1c9b44196b7eea46d1125a9d7',
+      runnerAdvisory: 'Recommended: Vodka / Vodka-RDNA / VIctory with D3D12 + DLSS/FSR runtimes.',
+      gameAdvisory: 'Required: GTA VI compatible with FasterMP Build 198 (Protocol 11).',
+      checks: [
+        { Id: 'runner', Title: 'Compatible Game Runner', Status: 'ok', Detail: 'Vodka (AmericasLauncher / Larp) (vodka.exe)', FixAction: 'browse_runner', FixLabel: 'Change' },
+        { Id: 'game', Title: 'Game Executable', Status: 'ok', Detail: 'Game.exe ready for 1-click launch.', FixAction: 'browse_game', FixLabel: 'Change' },
+        { Id: 'runtimes', Title: 'Graphics Runtimes (D3D12 / DLSS / FSR)', Status: 'warn', Detail: 'Missing beside runner: DLSS/FSR. Click to install official signed runtimes.', FixAction: 'install_runtimes', FixLabel: 'Install Runtimes' },
+        { Id: 'webview2', Title: 'Microsoft Edge WebView2 Runtime', Status: 'ok', Detail: 'Installed (v134.0.3124.44) — Phone, HUD, Casino & Police MDT ready.' },
+        { Id: 'mod_sixm.dll', Title: 'FasterMP sixm.dll (Build 198)', Status: 'ok', Detail: 'SHA-256 verified (35d9d7e943…) — exact match for ENVY Build 198.' },
+        { Id: 'mod_sixm_host.dll', Title: 'FasterMP sixm_host.dll (Build 198)', Status: 'ok', Detail: 'SHA-256 verified (e24e3fc7bf…) — exact match for ENVY Build 198.' },
+        { Id: 'duphost', Title: 'Duplicate Host DLL Guard', Status: 'ok', Detail: 'No conflicting old sixm_host.dll copies found.' },
+        { Id: 'vault', Title: 'Offline Failsafe Vault', Status: 'warn', Detail: 'Cache a local copy of Build 198 DLLs so you can restore offline anytime.', FixAction: 'backup_vault', FixLabel: 'Cache Vault' },
+      ]
+    });
+    if (location.search.includes('checklist')) switchTab('checklist');
+    if (location.search.includes('failsafe')) switchTab('failsafe');
+  }
+</script>
+</body>
+</html>
+

@@ -1,0 +1,17 @@
+# Build outputs
+src/bin/
+src/obj/
+*.pdb
+*.user
+*.suo
+
+# Large & third-party binaries (distribute via GitHub Releases / CDN)
+*.exe
+*.dll
+mods/
+sixm-launcher/*.exe
+
+# Temp / logs
+*.tmp
+*.log
+.vs/
