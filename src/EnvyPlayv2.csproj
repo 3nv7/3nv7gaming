@@ -10,8 +10,8 @@
     <RootNamespace>EnvyPlayv2</RootNamespace>
     <Product>EnvyPlay v2 — ENVY Direct &amp; Failsafe Launcher</Product>
     <Company>3nv7Gaming</Company>
-    <Version>2.4.1</Version>
-    <FileVersion>2.4.1.0</FileVersion>
+    <Version>2.5.0</Version>
+    <FileVersion>2.5.0.0</FileVersion>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>

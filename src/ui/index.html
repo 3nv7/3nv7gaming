@@ -241,7 +241,7 @@
     <div class="tb-drag" id="dragBar">
       <span class="tb-mark">E</span>
       <span>ENVYPLAY v2</span>
-      <span class="tb-ver" id="tbVer">v2.4.1</span>
+      <span class="tb-ver" id="tbVer">v2.5.0</span>
       <span class="tb-pill" id="readyPill" title="Open Launch Readiness Checklist"><i></i><span id="readyPillTxt">Checking System…</span></span>
     </div>
     <div class="tb-win">
@@ -348,7 +348,7 @@
         </div>
 
         <div class="card">
-          <span class="card-tag">Live Now · Build 198</span>
+          <span class="card-tag">Live Now · Build 210</span>
           <h3>LCPD Police, Car Mods &amp; Decor</h3>
           <div class="news-list">
             <div class="news-item"><b>LCPD Police Career &amp; MDT (F5)</b><small>Walk-in 2-floor Hamlet PD HQ, 10-min salary, tickets, impound, uniforms, fleet &amp; 100+ MPH speeding calls.</small></div>
@@ -374,7 +374,7 @@
               <button class="btn-mini mint" id="btnRefreshChk">Re-Check All</button>
             </div>
           </div>
-          <p id="chkSummary">Scanning your runner, game executable, graphics runtimes, WebView2, FasterMP Build 198 DLLs &amp; offline failsafe vault…</p>
+          <p id="chkSummary">Scanning your runner, game executable, graphics runtimes, WebView2, FasterMP Build 210 DLLs &amp; offline failsafe vault…</p>
           <div class="chk-list" id="chkList"></div>
         </div>
       </div>
@@ -394,7 +394,7 @@
               </div>
               <div class="news-item">
                 <b>FasterMP Client &amp; Host Mods</b>
-                <small id="updModTxt">Server requires Build 198 (Protocol 11)</small>
+                <small id="updModTxt">Server requires Build 210 client (Protocol 11)</small>
               </div>
               <div class="news-item">
                 <b>Game Runner (Vodka / VIctory / Larp)</b>
@@ -402,7 +402,7 @@
               </div>
               <div class="news-item">
                 <b>Game Build Compatibility</b>
-                <small id="updGameTxt">Required: GTA VI compatible with FasterMP Build 198</small>
+                <small id="updGameTxt">Required: GTA VI compatible with FasterMP Build 210</small>
               </div>
             </div>
             <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
@@ -542,7 +542,7 @@
               <div class="set-right"><input id="inServer" type="text" value="proxy.3nv7.tech:30120"></div>
             </div>
             <div class="set-row">
-              <div><b>Self-Hosted Failsafe Mirror URL</b><small>Your own manifest.json serving Build 198 DLLs &amp; launcher advisories</small></div>
+              <div><b>Self-Hosted Failsafe Mirror URL</b><small>Your own manifest.json serving Build 210 DLLs &amp; launcher advisories</small></div>
               <div class="set-right"><input id="inMirror" type="text" value="https://cdn.3nv7.tech/envy/manifest.json"></div>
             </div>
             <div class="set-row">
@@ -755,7 +755,7 @@
     latestLauncherUrl = d.manifestLauncherUrl || '';
     $('btnDlLauncher').style.display = (updAvail && latestLauncherUrl) ? 'inline-block' : 'none';
 
-    $('updModTxt').textContent = `ENVY Server requires Build ${d.manifestBuild || 198} (Protocol 11) · Mods folder: ${d.modsDir || 'Select runner first'}`;
+    $('updModTxt').textContent = `ENVY expects Build ${d.manifestBuild || 210} (Protocol 11) · Mods folder: ${d.modsDir || 'Select runner first'}`;
     $('updRunnerTxt').textContent = `${d.runnerFileInfo || 'Not detected'} — ${d.runnerAdvisory || ''}`;
     $('updGameTxt').textContent = `${d.gameAdvisory || ''}`;
     const fsUnlocked = d.failsafeUnlocked === true;
@@ -819,8 +819,8 @@
   } else {
     // Preview mock when opened directly in browser
     renderState({
-      appVersion: '2.4.1', runnerPath: 'C:\\Games\\vodka\\target\\release\\vodka.exe', runnerName: 'vodka',
-      sixmLauncherPath: 'E:\\SixM-Windows-Launcher\\sixm-launcher.exe', sixmLauncherFound: true, sixmSettingsSynced: true, sixmBuild: 199, syncSixMBeforeLaunch: true,
+      appVersion: '2.5.0', runnerPath: 'C:\\Games\\vodka\\target\\release\\vodka.exe', runnerName: 'vodka',
+      sixmLauncherPath: 'E:\\SixM-Windows-Launcher\\sixm-launcher.exe', sixmLauncherFound: true, sixmSettingsSynced: true, sixmBuild: 210, syncSixMBeforeLaunch: true,
       consoleMode: 'series-x', consoleFlagNote: 'Passing --console series-x',
       americasDir: 'C:\\Users\\Administrator\\Desktop\\AmericasLauncher-v3.4.7-win-x64', lastAmericasSync: '2026-12-22 19:25 UTC', syncedEnvCount: 6,
       runnerFileInfo: 'vodka.exe · Updated 2026-12-22', gameExePath: 'C:\\Games\\GTAVI\\Game.exe', gameName: 'Game.exe',
@@ -831,10 +831,10 @@
         ? 'UPSTREAM DOWN — GitHub & ENVY Mirror are unreachable. Emergency Failsafe Launch is UNLOCKED!'
         : 'Locked — normal online services (GitHub) are active. Use normal Play or verify in AmericasLauncher.',
       mirrorSource: 'Self-Hosted Mirror (cdn.3nv7.tech)',
-      manifestBuild: 198, manifestLauncherVer: '2.1.0',
+      manifestBuild: 210, manifestLauncherVer: '2.5.0',
       directJoinCmd: 'join proxy.3nv7.tech:30120 919883f386253a93cd0e2a7b50d7131ee14221b1c9b44196b7eea46d1125a9d7',
       runnerAdvisory: 'Recommended: Vodka / Vodka-RDNA / VIctory with D3D12 + DLSS/FSR runtimes.',
-      gameAdvisory: 'Required: GTA VI compatible with FasterMP Build 198 (Protocol 11).',
+      gameAdvisory: 'Required: GTA VI compatible with FasterMP Build 210 (Protocol 11).',
       checks: [
         { Id: 'runner', Title: 'Compatible Game Runner', Status: 'ok', Detail: 'Vodka (AmericasLauncher / Larp) (vodka.exe)', FixAction: 'browse_runner', FixLabel: 'Change' },
         { Id: 'game', Title: 'Game Executable', Status: 'ok', Detail: 'Game.exe ready for 1-click launch.', FixAction: 'browse_game', FixLabel: 'Change' },
