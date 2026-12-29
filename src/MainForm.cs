@@ -163,6 +163,11 @@ public sealed class MainForm : Form
             runnerPath = cfg.RunnerPath,
             runnerName = string.IsNullOrWhiteSpace(cfg.RunnerPath) ? "Not Set" : Path.GetFileNameWithoutExtension(cfg.RunnerPath),
             runnerKind = diag.RunnerKind,
+            hasVodkaContinued = !string.IsNullOrEmpty(EnvyEngine.ResolveVodkaContinuedExe(cfg.VodkaContinuedDir)),
+            hasLegacyVodka = !string.IsNullOrEmpty(EnvyEngine.ResolveOfficialVodkaExe()),
+            activeRunnerChoice = !string.IsNullOrWhiteSpace(cfg.RunnerPath) && Path.GetFileName(cfg.RunnerPath).Equals("vodka-continued.exe", StringComparison.OrdinalIgnoreCase)
+                ? "vodka-continued"
+                : (!string.IsNullOrWhiteSpace(cfg.RunnerPath) && Path.GetFileName(cfg.RunnerPath).Equals("vodka.exe", StringComparison.OrdinalIgnoreCase) ? "vodka" : "other"),
             runnerFileInfo = diag.RunnerFileInfo,
             gameExePath = cfg.GameExePath,
             gameName = string.IsNullOrWhiteSpace(cfg.GameExePath) ? "Not Set" : Path.GetFileName(cfg.GameExePath),
@@ -368,6 +373,14 @@ public sealed class MainForm : Form
                 case "direct_uri":
                     var (uOk, uMsg) = _engine.TriggerDirectUriJoin();
                     PostToUi(new { type = "toast", text = uMsg, ok = uOk });
+                    break;
+                case "set_runner":
+                    if (root.TryGetProperty("choice", out var rcProp))
+                    {
+                        var (swOk, swMsg) = _engine.SwitchRunnerChoice(rcProp.GetString() ?? "auto");
+                        PostToUi(new { type = "toast", text = swMsg, ok = swOk });
+                        await PushStateAsync();
+                    }
                     break;
                 case "set_console":
                     if (root.TryGetProperty("consoleMode", out var cmProp))

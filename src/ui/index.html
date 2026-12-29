@@ -299,6 +299,10 @@
               <div class="seg" id="modeSeg">
                 <button class="on" data-mode="free" style="cursor:default">Free Roam RP</button>
               </div>
+              <div class="seg" id="runnerSeg" title="Switch active runner (synced with AmericasLauncher)">
+                <button data-runner="vodka-continued">Vodka Continued</button>
+                <button data-runner="vodka">Vodka</button>
+              </div>
               <div class="seg console" id="consoleSeg" title="Choose your target console profile before launching">
                 <button data-console="ps5">PS5</button>
                 <button data-console="series-s">Series S</button>
@@ -599,6 +603,23 @@
     mode = b.dataset.mode;
   }));
 
+  function syncRunnerUi(d) {
+    const active = d.activeRunnerChoice || '';
+    document.querySelectorAll('#runnerSeg button').forEach(b => {
+      const id = b.dataset.runner;
+      b.classList.toggle('on', id === active);
+      const avail = id === 'vodka-continued' ? d.hasVodkaContinued : d.hasLegacyVodka;
+      b.style.opacity = avail === false && id !== active ? '0.52' : '1';
+      b.title = avail === false ? 'Not installed yet — install in AmericasLauncher then Sync' : ('Switch to ' + b.textContent);
+    });
+  }
+
+  document.querySelectorAll('#runnerSeg button').forEach(b => b.addEventListener('click', () => {
+    const choice = b.dataset.runner;
+    if (hasHost) send({ action: 'set_runner', choice });
+    else showToast(`Runner set to ${b.textContent} (preview)`);
+  }));
+
   function syncConsoleUi(val) {
     consoleMode = val || 'series-x';
     document.querySelectorAll('#consoleSeg button').forEach(x => x.classList.toggle('on', x.dataset.console === consoleMode));
@@ -783,6 +804,7 @@
     $('inRunner').value = d.runnerPath || '';
     $('inGame').value = d.gameExePath || '';
     syncConsoleUi(d.consoleMode || 'series-x');
+    syncRunnerUi(d);
     if ($('consoleFlagHint') && d.consoleFlagNote) $('consoleFlagHint').textContent = d.consoleFlagNote;
     $('inProfile').value = d.launchProfile || 'auto';
     $('inCustomArgs').value = d.customArgs || '';

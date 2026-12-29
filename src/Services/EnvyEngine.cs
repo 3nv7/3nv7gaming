@@ -23,6 +23,8 @@ public sealed class LauncherConfig
     public string AmericasSelectedRunnerId { get; set; } = "";
     public string AmericasConfigPath { get; set; } = "";
     public string VodkaDataDir { get; set; } = "";
+    public string VodkaContinuedDir { get; set; } = "";
+    public string PreferredRunnerChoice { get; set; } = "auto"; // auto | vodka-continued | vodka
     public string ConsoleMode { get; set; } = "series-x"; // ps5 | series-x | series-s | low-spec | none
     public bool ConsoleModeOverride { get; set; } = false; // true once player manually chooses in EnvyPlay
     public string LaunchProfile { get; set; } = "auto"; // auto | vodka | sandbar | direct
@@ -55,7 +57,7 @@ public sealed class ModManifest
     [JsonPropertyName("protocol")] public int Protocol { get; set; } = 11;
     [JsonPropertyName("launcher_version")] public string LauncherVersion { get; set; } = EnvyEngine.AppVersion;
     [JsonPropertyName("launcher_download_url")] public string? LauncherDownloadUrl { get; set; }
-    [JsonPropertyName("runner_advisory")] public string RunnerAdvisory { get; set; } = "Recommended: Vodka / Vodka-RDNA / VIctory (via AmericasLauncher) with D3D12 + DLSS/FSR runtimes installed.";
+    [JsonPropertyName("runner_advisory")] public string RunnerAdvisory { get; set; } = "Recommended: Vodka Continued / Vodka / VIctory (via AmericasLauncher) with D3D12 + DLSS/FSR runtimes installed.";
     [JsonPropertyName("game_advisory")] public string GameAdvisory { get; set; } = "Required: GTA VI compatible with FasterMP Build 214 (Protocol 11).";
     [JsonPropertyName("server_address")] public string? ServerAddress { get; set; }
     [JsonPropertyName("server_fingerprint")] public string? ServerFingerprint { get; set; }
@@ -104,7 +106,7 @@ public sealed class DiagnosticsSnapshot
 
 public sealed class EnvyEngine
 {
-    public const string AppVersion = "2.7.0";
+    public const string AppVersion = "2.8.0";
     public const string DefaultServerAddress = "proxy.3nv7.tech:30120";
     public const string DefaultServerFingerprint = "919883f386253a93cd0e2a7b50d7131ee14221b1c9b44196b7eea46d1125a9d7";
     public const string DefaultMirrorManifestUrl = "https://cdn.3nv7.tech/envy/manifest.json";
@@ -119,7 +121,7 @@ public sealed class EnvyEngine
         Protocol = 11,
         LauncherVersion = AppVersion,
         LauncherDownloadUrl = "https://cdn.3nv7.tech/envy/EnvyPlayv2.exe",
-        RunnerAdvisory = "Recommended: Vodka / Vodka-RDNA / VIctory (via AmericasLauncher) with D3D12 + DLSS/FSR runtimes installed.",
+        RunnerAdvisory = "Recommended: Vodka Continued / Vodka / VIctory (via AmericasLauncher) with D3D12 + DLSS/FSR runtimes installed.",
         GameAdvisory = "Required: GTA VI compatible with FasterMP Build 214 (Protocol 11).",
         ServerAddress = DefaultServerAddress,
         ServerFingerprint = DefaultServerFingerprint,
@@ -144,7 +146,7 @@ public sealed class EnvyEngine
 
     private static readonly string[] KnownRunnerExes =
     {
-        "vodka.exe", "victory.exe", "LarpCity.exe", "larp.exe",
+        "vodka-continued.exe", "vodka.exe", "victory.exe", "LarpCity.exe", "larp.exe",
         "VODKA.exe", "ReVIctory.exe", "OceanDrive.exe", "MiniXS.exe", "Darner.exe"
     };
 
@@ -187,12 +189,15 @@ public sealed class EnvyEngine
         // RunnerLaunchOptions, GameExe, ConsoleMode, %LocalAppData%\vodka runner & env vars) on startup!
         TryAutoSyncAmericasSettings();
 
-        // Always prefer the official AmericasLauncher Vodka install (%LocalAppData%\vodka\vodka.exe)
-        // if the currently saved runner is missing or is a stale copy from Downloads/Desktop!
+        // Prefer Vodka Continued (%LocalAppData%\vodka-continued\vodka-continued.exe), else official Vodka (%LocalAppData%\vodka\vodka.exe)
+        var officialContinued = ResolveVodkaContinuedExe(Config.VodkaContinuedDir);
         var officialVodka = ResolveOfficialVodkaExe();
+        var preferredExe = Config.PreferredRunnerChoice == "vodka"
+            ? (officialVodka ?? officialContinued)
+            : (officialContinued ?? officialVodka);
         if (string.IsNullOrWhiteSpace(Config.RunnerPath) || !File.Exists(Config.RunnerPath))
         {
-            var found = officialVodka ?? AutoDetectRunner();
+            var found = preferredExe ?? AutoDetectRunner();
             if (!string.IsNullOrEmpty(found))
             {
                 Config.RunnerPath = found;
@@ -204,7 +209,6 @@ public sealed class EnvyEngine
                  !string.Equals(Path.GetFullPath(Config.RunnerPath), Path.GetFullPath(officialVodka), StringComparison.OrdinalIgnoreCase))
         {
             // Upgrade stale vodka.exe path to AmericasLauncher's active %LocalAppData%\vodka\vodka.exe
-            // so GTA VI loads the exact same build, data\7952987A\storage, settings.ini & bindings.ini!
             Config.RunnerPath = officialVodka;
             SaveConfig();
         }
@@ -292,6 +296,97 @@ public sealed class EnvyEngine
             catch { }
         }
         return null;
+    }
+
+    public static string? ResolveVodkaContinuedDir(string? customDir = null)
+    {
+        var localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var candidates = new List<string>();
+        if (!string.IsNullOrWhiteSpace(customDir)) candidates.Add(customDir);
+        candidates.Add(Path.Combine(localApp, "vodka-continued"));
+        candidates.Add(Path.Combine(localApp, "AmericasLauncher", "sources", "vodka-continued"));
+
+        foreach (var c in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (Directory.Exists(c) && (File.Exists(Path.Combine(c, "vodka-continued.exe")) || Directory.Exists(Path.Combine(c, "data"))))
+                return c;
+        }
+        return null;
+    }
+
+    public static string? ResolveVodkaContinuedExe(string? customDir = null)
+    {
+        var localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var candidates = new List<string>();
+        if (!string.IsNullOrWhiteSpace(customDir))
+        {
+            candidates.Add(Path.Combine(customDir, "vodka-continued.exe"));
+            candidates.Add(Path.Combine(customDir, "target", "release", "vodka-continued.exe"));
+        }
+        // AmericasLauncher's Vodka Continued install location (%LocalAppData%\vodka-continued\vodka-continued.exe)
+        candidates.Add(Path.Combine(localApp, "vodka-continued", "vodka-continued.exe"));
+        candidates.Add(Path.Combine(localApp, "AmericasLauncher", "sources", "vodka-continued", "vodka-continued.exe"));
+
+        foreach (var c in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (File.Exists(c)) return c;
+        }
+        return null;
+    }
+
+    public (bool Ok, string Message) SwitchRunnerChoice(string choice)
+    {
+        var norm = (choice ?? "auto").Trim().ToLowerInvariant();
+        if (norm is not ("vodka-continued" or "vodka" or "auto")) norm = "auto";
+        Config.PreferredRunnerChoice = norm;
+
+        string? targetExe = norm switch
+        {
+            "vodka-continued" => ResolveVodkaContinuedExe(Config.VodkaContinuedDir),
+            "vodka" => ResolveOfficialVodkaExe(),
+            _ => ResolveVodkaContinuedExe(Config.VodkaContinuedDir) ?? ResolveOfficialVodkaExe() ?? AutoDetectRunner()
+        };
+
+        if (string.IsNullOrWhiteSpace(targetExe) || !File.Exists(targetExe))
+        {
+            SaveConfig();
+            var label = norm == "vodka-continued" ? "Vodka Continued (%LocalAppData%\\vodka-continued)" : "Vodka (%LocalAppData%\\vodka)";
+            return (false, $"{label} not found — install it in AmericasLauncher first, then click Sync AmericasLauncher.");
+        }
+
+        Config.RunnerPath = targetExe;
+        Config.AmericasSelectedRunnerId = norm == "auto"
+            ? (Path.GetFileName(targetExe).Equals("vodka-continued.exe", StringComparison.OrdinalIgnoreCase) ? "vodka-continued" : "vodka")
+            : norm;
+        ApplyRunnerFolderEnv(Path.GetDirectoryName(targetExe) ?? "", Config.SyncedEnvVars);
+        SaveConfig();
+        return (true, $"Switched active runner to {DetectRunnerKind(targetExe)} ({Path.GetFileName(targetExe)})!");
+    }
+
+    private void ApplyRunnerFolderEnv(string runnerBase, Dictionary<string, string> envMap)
+    {
+        if (string.IsNullOrWhiteSpace(runnerBase) || !Directory.Exists(runnerBase)) return;
+        var dataSub = Path.Combine(runnerBase, "data");
+        var cacheSub = Path.Combine(runnerBase, "cache");
+        var modsSub = Path.Combine(runnerBase, "mods");
+        var bindFile = Path.Combine(runnerBase, "bindings.ini");
+        var mfgFile = Path.Combine(runnerBase, "mfg", "MFGUnlocker.dll");
+        var dlssSub = Path.Combine(runnerBase, "dlss");
+        var streamSub = Path.Combine(runnerBase, "streamline");
+        var fsrSub = Path.Combine(runnerBase, "fsr");
+        var xessSub = Path.Combine(runnerBase, "xess");
+
+        envMap["LARP_NO_MODS"] = "0";
+        envMap["LARP_DATA_DIR"] = Directory.Exists(dataSub) ? dataSub : runnerBase;
+        if (Directory.Exists(cacheSub)) envMap["LARP_CACHE_DIR"] = cacheSub;
+        envMap["LARP_MODS_DIR"] = modsSub;
+        if (File.Exists(bindFile)) envMap["LARP_MNK_BINDINGS"] = bindFile;
+        if (File.Exists(mfgFile)) envMap["LARP_MFG_UNLOCKER"] = mfgFile;
+        if (Directory.Exists(dlssSub)) envMap["LARP_DLSS_PATH"] = dlssSub;
+        if (Directory.Exists(streamSub)) envMap["LARP_STREAMLINE_DIR"] = streamSub;
+        if (Directory.Exists(fsrSub)) envMap["LARP_FSR_PATH"] = fsrSub;
+        if (Directory.Exists(xessSub)) envMap["LARP_XESS_PATH"] = xessSub;
+        Config.VodkaDataDir = envMap["LARP_DATA_DIR"];
     }
 
     public static string? ResolveOfficialVodkaDir(string? vodkaRoot = null)
@@ -412,6 +507,7 @@ public sealed class EnvyEngine
         string? detectedArgs = null;
         string? extraArgs = null;
         string? vodkaRoot = null;
+        string? vodkaContinuedDir = null;
         string? customCacheRoot = null;
         string? customRunnersRoot = null;
         var linkedRunners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -432,6 +528,7 @@ public sealed class EnvyEngine
                     ref detectedArgs,
                     ref extraArgs,
                     ref vodkaRoot,
+                    ref vodkaContinuedDir,
                     ref customCacheRoot,
                     ref customRunnersRoot,
                     linkedRunners,
@@ -442,6 +539,8 @@ public sealed class EnvyEngine
             catch { }
         }
 
+        if (!string.IsNullOrWhiteSpace(vodkaContinuedDir))
+            Config.VodkaContinuedDir = vodkaContinuedDir;
         if (!string.IsNullOrEmpty(activeConfigFile))
             Config.AmericasConfigPath = activeConfigFile;
         if (!string.IsNullOrWhiteSpace(detectedRunnerId))
@@ -452,8 +551,18 @@ public sealed class EnvyEngine
             syncedNotes.Add("Console (" + Config.ConsoleMode + ")");
         }
 
-        // 2) Resolve built runner executable — ALWAYS check AmericasLauncher's active %LocalAppData%\vodka\vodka.exe FIRST
-        // when Vodka is selected so we NEVER accidentally launch an older vodka.exe from Downloads or Desktop!
+        // 2) Resolve built runner executable — respect PreferredRunnerChoice or AmericasLauncher's SelectedRunnerId
+        //    (supporting both Vodka Continued in %LocalAppData%\vodka-continued and legacy Vodka in %LocalAppData%\vodka)
+        var effectiveChoice = Config.PreferredRunnerChoice != "auto"
+            ? Config.PreferredRunnerChoice
+            : (detectedRunnerId ?? "");
+        if (string.IsNullOrWhiteSpace(detectedRunner) || !File.Exists(detectedRunner))
+        {
+            if (effectiveChoice.Equals("vodka-continued", StringComparison.OrdinalIgnoreCase))
+                detectedRunner = ResolveVodkaContinuedExe(vodkaContinuedDir ?? Config.VodkaContinuedDir);
+            else if (effectiveChoice.Equals("vodka", StringComparison.OrdinalIgnoreCase))
+                detectedRunner = ResolveOfficialVodkaExe(vodkaRoot);
+        }
         if (string.IsNullOrWhiteSpace(detectedRunner) || !File.Exists(detectedRunner))
         {
             if (!string.IsNullOrWhiteSpace(detectedRunnerId) && linkedRunners.TryGetValue(detectedRunnerId, out var linked) && File.Exists(linked))
@@ -467,8 +576,9 @@ public sealed class EnvyEngine
                              detectedRunnerId.Contains("vodka", StringComparison.OrdinalIgnoreCase);
             if (isVodkaSel)
             {
+                var offCont = ResolveVodkaContinuedExe(vodkaContinuedDir ?? Config.VodkaContinuedDir);
                 var offVodka = ResolveOfficialVodkaExe(vodkaRoot);
-                if (!string.IsNullOrEmpty(offVodka)) detectedRunner = offVodka;
+                detectedRunner = offCont ?? offVodka;
             }
         }
         if (string.IsNullOrWhiteSpace(detectedRunner) || !File.Exists(detectedRunner))
@@ -509,36 +619,16 @@ public sealed class EnvyEngine
             }
         }
 
-        // 3) Wire Vodka's EXACT GTA VI Save, Storage, Settings, Cache, Bindings & Mods Folders!
-        // Look at AmericasLauncher Vodka v0.9+: everything lives in %LocalAppData%\vodka\ (or VodkaRoot):
-        //   data\7952987A\storage      -> GTA VI in-game UI, subtitles, brightness, controls & saves!
-        //   data\7952987A\settings.ini -> 67 graphics/DLSS/4x FG/RT options!
-        //   cache\dstorage             -> DirectStorage & shader cache!
-        //   bindings.ini               -> KBM bindings!
-        //   mods\                      -> sixm.dll, sixm_host.dll, x3GPS.dll!
-        var vodkaBase = ResolveOfficialVodkaDir(vodkaRoot);
+        // 3) Wire Vodka Continued / Vodka GTA VI Save, Storage, Settings, Cache, Bindings & Mods Folders!
+        var isContinuedActive = (!string.IsNullOrWhiteSpace(detectedRunner) &&
+                                 Path.GetFileName(detectedRunner).Equals("vodka-continued.exe", StringComparison.OrdinalIgnoreCase))
+                                || effectiveChoice.Equals("vodka-continued", StringComparison.OrdinalIgnoreCase);
+        var vodkaBase = isContinuedActive
+            ? (ResolveVodkaContinuedDir(vodkaContinuedDir ?? Config.VodkaContinuedDir) ?? ResolveOfficialVodkaDir(vodkaRoot))
+            : (ResolveOfficialVodkaDir(vodkaRoot) ?? ResolveVodkaContinuedDir(vodkaContinuedDir ?? Config.VodkaContinuedDir));
         if (!string.IsNullOrEmpty(vodkaBase))
         {
-            var dataSub = Path.Combine(vodkaBase, "data");
-            var cacheSub = Path.Combine(vodkaBase, "cache");
-            var modsSub = Path.Combine(vodkaBase, "mods");
-            var bindFile = Path.Combine(vodkaBase, "bindings.ini");
-
-            if (!envMap.ContainsKey("LARP_DATA_DIR") || string.IsNullOrWhiteSpace(envMap["LARP_DATA_DIR"]))
-                envMap["LARP_DATA_DIR"] = Directory.Exists(dataSub) ? dataSub : vodkaBase;
-            if (!envMap.ContainsKey("LARP_CACHE_DIR") || string.IsNullOrWhiteSpace(envMap["LARP_CACHE_DIR"]))
-            {
-                if (Directory.Exists(cacheSub)) envMap["LARP_CACHE_DIR"] = cacheSub;
-            }
-            if (!envMap.ContainsKey("LARP_MODS_DIR") || string.IsNullOrWhiteSpace(envMap["LARP_MODS_DIR"]))
-            {
-                if (Directory.Exists(modsSub)) envMap["LARP_MODS_DIR"] = modsSub;
-            }
-            if (!envMap.ContainsKey("LARP_MNK_BINDINGS") || string.IsNullOrWhiteSpace(envMap["LARP_MNK_BINDINGS"]))
-            {
-                if (File.Exists(bindFile)) envMap["LARP_MNK_BINDINGS"] = bindFile;
-            }
-            Config.VodkaDataDir = envMap["LARP_DATA_DIR"];
+            ApplyRunnerFolderEnv(vodkaBase, envMap);
             syncedNotes.Add("GTA VI Storage & settings.ini (" + vodkaBase + ")");
         }
         if (!string.IsNullOrWhiteSpace(customCacheRoot) && Directory.Exists(customCacheRoot))
@@ -757,6 +847,7 @@ public sealed class EnvyEngine
         ref string? customArgs,
         ref string? extraArgs,
         ref string? vodkaRoot,
+        ref string? vodkaContinuedDir,
         ref string? customCacheRoot,
         ref string? customRunnersRoot,
         Dictionary<string, string> linkedRunners,
@@ -780,6 +871,8 @@ public sealed class EnvyEngine
                     gameExe ??= val;
                 else if (kl is "vodkaroot" or "vodkadatadir" or "vodkainstalldir")
                     vodkaRoot ??= val;
+                else if (kl is "vodkacontinueddir" or "vodkacontinuedroot")
+                    vodkaContinuedDir ??= val;
                 else if (kl is "customcacheroot" or "cacheroot")
                     customCacheRoot ??= val;
                 else if (kl is "customrunnersroot" or "runnersroot")
@@ -971,7 +1064,9 @@ public sealed class EnvyEngine
 
     public static string? AutoDetectRunner()
     {
-        // Priority 1: Official AmericasLauncher Vodka install (%LocalAppData%\vodka\vodka.exe)
+        // Priority 1: Vodka Continued (%LocalAppData%\vodka-continued\vodka-continued.exe), then legacy Vodka (%LocalAppData%\vodka\vodka.exe)
+        var offCont = ResolveVodkaContinuedExe();
+        if (!string.IsNullOrEmpty(offCont)) return offCont;
         var offVodka = ResolveOfficialVodkaExe();
         if (!string.IsNullOrEmpty(offVodka)) return offVodka;
 
@@ -982,6 +1077,7 @@ public sealed class EnvyEngine
         var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
         // Search LocalAppData / AmericasLauncher before Desktop & Downloads so we never pick up stale copies!
+        roots.Add(Path.Combine(localApp, "vodka-continued"));
         roots.Add(Path.Combine(localApp, "vodka"));
         roots.Add(Path.Combine(localApp, "AmericasLauncher"));
         roots.Add(localApp);
@@ -1046,6 +1142,7 @@ public sealed class EnvyEngine
         var file = Path.GetFileName(runnerPath).ToLowerInvariant();
         var full = runnerPath.ToLowerInvariant();
         if (file.Contains("cnf") || file.Contains("gimzzy")) return "Incompatible (CNF/Gimzzy)";
+        if (file == "vodka-continued.exe" || full.Contains("vodka-continued")) return "Vodka Continued (AmericasLauncher)";
         if (file == "vodka.exe" || full.Contains("vodka")) return "Vodka (AmericasLauncher / Larp)";
         if (full.Contains("sandbar")) return "VIctory - SandBar";
         if (file == "victory.exe" || full.Contains("victory")) return "VIctory (Bogdy / Custom)";
@@ -1060,7 +1157,7 @@ public sealed class EnvyEngine
         if (profile == "direct") return false;
         if (profile == "vodka" || profile == "sandbar") return true;
         var file = Path.GetFileName(runnerPath).ToLowerInvariant();
-        return file is "vodka.exe" or "victory.exe" or "larp.exe";
+        return file is "vodka-continued.exe" or "vodka.exe" or "victory.exe" or "larp.exe";
     }
 
     public static string? ResolveModsDir(string runnerPath)
@@ -1071,6 +1168,13 @@ public sealed class EnvyEngine
         var file = Path.GetFileName(runnerPath).ToLowerInvariant();
         var folderName = Path.GetFileName(dir);
 
+        // Vodka Continued loads mods from %LocalAppData%\vodka-continued\mods (or beside vodka-continued.exe)
+        if (file == "vodka-continued.exe")
+        {
+            var localContMods = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "vodka-continued", "mods");
+            if (Directory.Exists(localContMods) && !Directory.Exists(Path.Combine(dir, "mods")))
+                return localContMods;
+        }
         // Vodka v0.9+ loads mods from %LocalAppData%\vodka\mods when installed there
         if (file == "vodka.exe")
         {
