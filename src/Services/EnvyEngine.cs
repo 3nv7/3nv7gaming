@@ -106,7 +106,7 @@ public sealed class DiagnosticsSnapshot
 
 public sealed class EnvyEngine
 {
-    public const string AppVersion = "2.8.0";
+    public const string AppVersion = "2.9.0";
     public const string DefaultServerAddress = "proxy.3nv7.tech:30120";
     public const string DefaultServerFingerprint = "919883f386253a93cd0e2a7b50d7131ee14221b1c9b44196b7eea46d1125a9d7";
     public const string DefaultMirrorManifestUrl = "https://cdn.3nv7.tech/envy/manifest.json";
@@ -230,6 +230,67 @@ public sealed class EnvyEngine
         {
             ImportFromSixMSettings(silent: true);
         }
+
+        // Auto-install built-in embedded FasterMP Build 214 DLLs into the active runner's mods\ folder
+        // (and Vodka Continued / Vodka if installed) so players are 100% ready on first launch!
+        EnsureEmbeddedFasterMpInstalled(Config.RunnerPath);
+    }
+
+    public static bool ExtractEmbeddedMod(string fileName, string destPath, string? expectedSha = null)
+    {
+        try
+        {
+            var resName = "EnvyPlayv2.embedded_mods." + fileName;
+            using var stream = typeof(EnvyEngine).Assembly.GetManifestResourceStream(resName);
+            if (stream == null) return false;
+            var dir = Path.GetDirectoryName(destPath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            var tmp = destPath + ".emb.tmp";
+            using (var fs = File.Create(tmp))
+            {
+                stream.CopyTo(fs);
+            }
+            if (!string.IsNullOrWhiteSpace(expectedSha))
+            {
+                var actual = ComputeSha256(tmp);
+                if (!actual.Equals(expectedSha.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    File.Delete(tmp);
+                    return false;
+                }
+            }
+            File.Move(tmp, destPath, overwrite: true);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    public int EnsureEmbeddedFasterMpInstalled(string? runnerPath = null)
+    {
+        int installed = 0;
+        var targetPath = !string.IsNullOrWhiteSpace(runnerPath) ? runnerPath : Config.RunnerPath;
+        var modsDir = ResolveModsDir(targetPath ?? "");
+        if (string.IsNullOrWhiteSpace(modsDir)) return 0;
+        try { Directory.CreateDirectory(modsDir); } catch { return 0; }
+
+        foreach (var f in BuiltInManifest.Files)
+        {
+            var dest = Path.Combine(modsDir, f.Name);
+            var exp = (f.Sha256 ?? "").Trim().ToLowerInvariant();
+            if (File.Exists(dest) && (string.IsNullOrEmpty(exp) || ComputeSha256(dest) == exp))
+                continue;
+            if (ExtractEmbeddedMod(f.Name, dest, exp))
+            {
+                installed++;
+                try
+                {
+                    Directory.CreateDirectory(LocalVaultDir);
+                    CopyAtomic(dest, Path.Combine(LocalVaultDir, f.Name));
+                }
+                catch { }
+            }
+        }
+        return installed;
     }
 
     private LauncherConfig LoadConfig()
@@ -359,8 +420,9 @@ public sealed class EnvyEngine
             ? (Path.GetFileName(targetExe).Equals("vodka-continued.exe", StringComparison.OrdinalIgnoreCase) ? "vodka-continued" : "vodka")
             : norm;
         ApplyRunnerFolderEnv(Path.GetDirectoryName(targetExe) ?? "", Config.SyncedEnvVars);
+        EnsureEmbeddedFasterMpInstalled(targetExe);
         SaveConfig();
-        return (true, $"Switched active runner to {DetectRunnerKind(targetExe)} ({Path.GetFileName(targetExe)})!");
+        return (true, $"Switched active runner to {DetectRunnerKind(targetExe)} ({Path.GetFileName(targetExe)}) — FasterMP Build {BuiltInManifest.Build} ready!");
     }
 
     private void ApplyRunnerFolderEnv(string runnerBase, Dictionary<string, string> envMap)
@@ -1781,9 +1843,9 @@ public sealed class EnvyEngine
         // 6b. FasterMP Windows Launcher (sixm-launcher.exe) Integration Check
         if (!snap.SixMLauncherFound)
         {
-            checks.Add(new CheckItem("sixm_launcher", "FasterMP Windows Launcher Sync", "warn",
-                "sixm-launcher.exe not linked. Browse to E:\\SixM-Windows-Launcher\\sixm-launcher.exe to sync automatically on Play.",
-                "browse_sixm", "Link Launcher"));
+            checks.Add(new CheckItem("sixm_launcher", "Built-In FasterMP Auto-Installer", "ok",
+                $"FasterMP Build {BuiltInManifest.Build} (sixm.dll + sixm_host.dll) is embedded directly inside EnvyPlay — installs automatically into your runner's mods folder with no external launcher needed.",
+                "sync_mods", "Re-Sync FasterMP"));
         }
         else if (snap.SixMSettingsSynced)
         {
@@ -1877,10 +1939,23 @@ public sealed class EnvyEngine
                 continue;
             }
 
+            // Priority 0: Built-In Embedded FasterMP Build 214 inside EnvyPlayv2.exe (instant, 100% offline!)
+            var installed = false;
+            if (ExtractEmbeddedMod(file.Name, destPath, expected))
+            {
+                try
+                {
+                    Directory.CreateDirectory(LocalVaultDir);
+                    CopyAtomic(destPath, Path.Combine(LocalVaultDir, file.Name));
+                }
+                catch { }
+                details.Add($"{file.Name}: Installed from Built-In EnvyPlay Build {BuiltInManifest.Build} ✓");
+                installed = true;
+            }
+
             // Priority 1: Local Failsafe Vault (EnvyPlayv2\mods\) — 100% offline capable!
             var vaulted = Path.Combine(LocalVaultDir, file.Name);
-            var installed = false;
-            if (File.Exists(vaulted))
+            if (!installed && File.Exists(vaulted))
             {
                 var h = ComputeSha256(vaulted);
                 if (string.IsNullOrEmpty(expected) || h == expected)
@@ -2049,6 +2124,9 @@ public sealed class EnvyEngine
         var cleanMode = "free";
         var addr = (Config.ServerAddress ?? DefaultServerAddress).Trim();
         var fp = (Config.ServerFingerprint ?? DefaultServerFingerprint).Trim().ToLowerInvariant();
+
+        // Always ensure built-in FasterMP DLLs are present in the active runner's mods\ folder before launch!
+        EnsureEmbeddedFasterMpInstalled(Config.RunnerPath);
 
         if (Config.SyncSixMBeforeLaunch && !string.IsNullOrEmpty(ResolveActiveSixMLauncher()))
         {

@@ -15,3 +15,6 @@ sixm-launcher/*.exe
 *.tmp
 *.log
 .vs/
+
+
+src/embedded_mods/*.dll
