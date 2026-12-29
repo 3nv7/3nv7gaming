@@ -106,7 +106,7 @@ public sealed class DiagnosticsSnapshot
 
 public sealed class EnvyEngine
 {
-    public const string AppVersion = "2.9.0";
+    public const string AppVersion = "2.9.1";
     public const string DefaultServerAddress = "proxy.3nv7.tech:30120";
     public const string DefaultServerFingerprint = "919883f386253a93cd0e2a7b50d7131ee14221b1c9b44196b7eea46d1125a9d7";
     public const string DefaultMirrorManifestUrl = "https://cdn.3nv7.tech/envy/manifest.json";
@@ -442,6 +442,7 @@ public sealed class EnvyEngine
         envMap["LARP_DATA_DIR"] = Directory.Exists(dataSub) ? dataSub : runnerBase;
         if (Directory.Exists(cacheSub)) envMap["LARP_CACHE_DIR"] = cacheSub;
         envMap["LARP_MODS_DIR"] = modsSub;
+        envMap["LARP_MODS"] = modsSub;
         if (File.Exists(bindFile)) envMap["LARP_MNK_BINDINGS"] = bindFile;
         if (File.Exists(mfgFile)) envMap["LARP_MFG_UNLOCKER"] = mfgFile;
         if (Directory.Exists(dlssSub)) envMap["LARP_DLSS_PATH"] = dlssSub;
@@ -2212,7 +2213,8 @@ public sealed class EnvyEngine
         try
         {
             var runnerDir = Path.GetDirectoryName(Config.RunnerPath) ?? "";
-            var vodkaBase = ResolveOfficialVodkaDir(Config.VodkaDataDir) ?? runnerDir;
+            var activeModsDir = ResolveModsDir(Config.RunnerPath) ?? Path.Combine(runnerDir, "mods");
+            var vodkaBase = Directory.Exists(runnerDir) ? runnerDir : (ResolveVodkaContinuedDir(Config.VodkaContinuedDir) ?? ResolveOfficialVodkaDir(Config.VodkaDataDir) ?? runnerDir);
             var args = BuildLaunchArgs(Config.RunnerPath, Config.GameExePath, Config.LaunchProfile, Config.CustomArgs, Config.ExtraRunnerArgs, Config.ConsoleMode);
             var psi = new ProcessStartInfo
             {
@@ -2222,20 +2224,19 @@ public sealed class EnvyEngine
                 UseShellExecute = false
             };
 
-            // 1) Wire Vodka's data/cache/mods/bindings + DLSS/FSR/Streamline/XeSS/MFG runtime paths!
-            // Checking BOTH runnerDir and %LocalAppData%\vodka guarantees exact settings.ini, 7952987A\storage & MFGUnlocker.dll load!
-            SetIfExistsFirst(psi, "LARP_DATA_DIR", new[] { Path.Combine(vodkaBase, "data"), Path.Combine(runnerDir, "data") }, isDir: true);
-            SetIfExistsFirst(psi, "LARP_CACHE_DIR", new[] { Path.Combine(vodkaBase, "cache"), Path.Combine(runnerDir, "cache") }, isDir: true);
-            SetIfExistsFirst(psi, "LARP_MODS_DIR", new[] { Path.Combine(vodkaBase, "mods"), Path.Combine(runnerDir, "mods") }, isDir: true);
-            SetIfExistsFirst(psi, "LARP_MNK_BINDINGS", new[] { Path.Combine(vodkaBase, "bindings.ini"), Path.Combine(runnerDir, "bindings.ini") }, isDir: false);
-            SetIfExistsFirst(psi, "LARP_DLSS_PATH", new[] { Path.Combine(vodkaBase, "dlss"), Path.Combine(runnerDir, "dlss") }, isDir: true);
-            SetIfExistsFirst(psi, "LARP_STREAMLINE_DIR", new[] { Path.Combine(vodkaBase, "streamline"), Path.Combine(runnerDir, "streamline") }, isDir: true);
-            SetIfExistsFirst(psi, "LARP_FSR_PATH", new[] { Path.Combine(vodkaBase, "fsr"), Path.Combine(runnerDir, "fsr") }, isDir: true);
-            SetIfExistsFirst(psi, "LARP_XESS_PATH", new[] { Path.Combine(vodkaBase, "xess"), Path.Combine(runnerDir, "xess") }, isDir: true);
-            SetIfExistsFirst(psi, "LARP_MFG_UNLOCKER", new[] { Path.Combine(vodkaBase, "mfg", "MFGUnlocker.dll"), Path.Combine(runnerDir, "mfg", "MFGUnlocker.dll") }, isDir: false);
+            // 1) Wire active runner's data/cache/mods/bindings + DLSS/FSR/Streamline/XeSS/MFG runtime paths!
+            SetIfExistsFirst(psi, "LARP_DATA_DIR", new[] { Path.Combine(runnerDir, "data"), Path.Combine(vodkaBase, "data") }, isDir: true);
+            SetIfExistsFirst(psi, "LARP_CACHE_DIR", new[] { Path.Combine(runnerDir, "cache"), Path.Combine(vodkaBase, "cache") }, isDir: true);
+            SetIfExistsFirst(psi, "LARP_MODS_DIR", new[] { activeModsDir, Path.Combine(runnerDir, "mods") }, isDir: true);
+            SetIfExistsFirst(psi, "LARP_MODS", new[] { activeModsDir, Path.Combine(runnerDir, "mods") }, isDir: true);
+            SetIfExistsFirst(psi, "LARP_MNK_BINDINGS", new[] { Path.Combine(runnerDir, "bindings.ini"), Path.Combine(vodkaBase, "bindings.ini") }, isDir: false);
+            SetIfExistsFirst(psi, "LARP_DLSS_PATH", new[] { Path.Combine(runnerDir, "dlss"), Path.Combine(vodkaBase, "dlss") }, isDir: true);
+            SetIfExistsFirst(psi, "LARP_STREAMLINE_DIR", new[] { Path.Combine(runnerDir, "streamline"), Path.Combine(vodkaBase, "streamline") }, isDir: true);
+            SetIfExistsFirst(psi, "LARP_FSR_PATH", new[] { Path.Combine(runnerDir, "fsr"), Path.Combine(vodkaBase, "fsr") }, isDir: true);
+            SetIfExistsFirst(psi, "LARP_XESS_PATH", new[] { Path.Combine(runnerDir, "xess"), Path.Combine(vodkaBase, "xess") }, isDir: true);
+            SetIfExistsFirst(psi, "LARP_MFG_UNLOCKER", new[] { Path.Combine(runnerDir, "mfg", "MFGUnlocker.dll"), Path.Combine(vodkaBase, "mfg", "MFGUnlocker.dll") }, isDir: false);
 
-            // 2) Apply ALL synced AmericasLauncher env vars (LARP_RESOLUTION, LARP_DATA_DIR, LARP_CACHE_DIR,
-            // LARP_MNK_BINDINGS, VICTORY_DATA_DIR, DARNER_DATA_DIR, LARP_VSYNC, LARP_ULTRAWIDE, LARP_RT, etc.)!
+            // 2) Apply ALL synced AmericasLauncher env vars (LARP_RESOLUTION, LARP_VSYNC, LARP_ULTRAWIDE, LARP_RT, etc.)!
             if (Config.SyncedEnvVars != null)
             {
                 foreach (var kv in Config.SyncedEnvVars)
@@ -2245,9 +2246,14 @@ public sealed class EnvyEngine
                 }
             }
 
-            // 3) Guarantee FasterMP mods & ENVY auto-join stay armed
+            // 3) Guarantee FasterMP mods (both LARP_MODS_DIR & LARP_MODS) & ENVY auto-join stay armed on the active runner!
             psi.Environment["SIXM_LAUNCH_JOIN"] = "1";
             psi.Environment["LARP_NO_MODS"] = "0";
+            if (!string.IsNullOrWhiteSpace(activeModsDir) && Directory.Exists(activeModsDir))
+            {
+                psi.Environment["LARP_MODS_DIR"] = activeModsDir;
+                psi.Environment["LARP_MODS"] = activeModsDir;
+            }
 
             Process.Start(psi);
         }

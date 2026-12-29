@@ -324,9 +324,19 @@ public sealed class MainForm : Form
                     _busy = true;
                     try
                     {
-                        var (sOk, sMsg, _) = await _engine.RunSixMLauncherSyncAsync(
-                            (pct, txt) => PostToUi(new { type = "progress", pct, text = txt }));
-                        PostToUi(new { type = "done", ok = sOk, text = sMsg });
+                        if (!string.IsNullOrEmpty(_engine.ResolveActiveSixMLauncher()))
+                        {
+                            var (sOk, sMsg, _) = await _engine.RunSixMLauncherSyncAsync(
+                                (pct, txt) => PostToUi(new { type = "progress", pct, text = txt }));
+                            PostToUi(new { type = "done", ok = sOk, text = sMsg });
+                        }
+                        else
+                        {
+                            var vr = await _engine.VerifyAndSyncModsAsync(
+                                downloadMissing: true,
+                                (pct, txt) => PostToUi(new { type = "progress", pct, text = txt }));
+                            PostToUi(new { type = "done", ok = vr.AllReady, text = vr.Summary + " — " + string.Join(" | ", vr.Details) });
+                        }
                         await PushStateAsync();
                     }
                     finally { _busy = false; }
