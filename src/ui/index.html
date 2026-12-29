@@ -335,6 +335,9 @@
             <span>Launch issue? Verify your runner &amp; runtimes in <b>AmericasLauncher</b>, then click <b>Sync AmericasLauncher</b>.</span>
             <button class="btn-mini" id="btnOpenAmericasHome">Open AmericasLauncher</button>
           </div>
+          <div style="margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,79,216,.24);background:rgba(10,6,22,.65)">
+            <iframe src="https://fastermp.app/embed/envyrp-e8b655cb8ab65e6e5899cb9e" title="ENVY RP Live Server Status" width="100%" height="164" style="border:0;display:block" loading="lazy"></iframe>
+          </div>
         </div>
       </section>
 
@@ -714,9 +717,10 @@
     gEl.classList.toggle('warn', !d.gameExePath);
     const sEl = $('sixmBadge');
     if (sEl) {
-      if (d.sixmLauncherFound && d.sixmBuild > 0) { sEl.textContent = `Build ${d.sixmBuild} ✓`; sEl.className = ''; }
+      if (d.modsReady) { sEl.textContent = `Build ${d.sixmBuild || 214} ✓`; sEl.className = ''; }
+      else if (d.sixmLauncherFound && d.sixmBuild > 0) { sEl.textContent = `Build ${d.sixmBuild} ✓`; sEl.className = ''; }
       else if (d.sixmLauncherFound) { sEl.textContent = 'Linked ✓'; sEl.className = ''; }
-      else { sEl.textContent = 'Not Linked'; sEl.className = 'warn'; }
+      else { sEl.textContent = 'Click Sync'; sEl.className = 'warn'; }
     }
 
     $('footAddr').textContent = d.serverAddress || 'proxy.3nv7.tech:30120';

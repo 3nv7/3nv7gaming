@@ -106,7 +106,7 @@ public sealed class DiagnosticsSnapshot
 
 public sealed class EnvyEngine
 {
-    public const string AppVersion = "2.9.1";
+    public const string AppVersion = "2.10.0";
     public const string DefaultServerAddress = "proxy.3nv7.tech:30120";
     public const string DefaultServerFingerprint = "919883f386253a93cd0e2a7b50d7131ee14221b1c9b44196b7eea46d1125a9d7";
     public const string DefaultMirrorManifestUrl = "https://cdn.3nv7.tech/envy/manifest.json";
