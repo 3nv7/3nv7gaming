@@ -53,12 +53,12 @@ public sealed class ModFileEntry
 
 public sealed class ModManifest
 {
-    [JsonPropertyName("build")] public int Build { get; set; } = 214;
+    [JsonPropertyName("build")] public int Build { get; set; } = 215;
     [JsonPropertyName("protocol")] public int Protocol { get; set; } = 11;
     [JsonPropertyName("launcher_version")] public string LauncherVersion { get; set; } = EnvyEngine.AppVersion;
     [JsonPropertyName("launcher_download_url")] public string? LauncherDownloadUrl { get; set; }
     [JsonPropertyName("runner_advisory")] public string RunnerAdvisory { get; set; } = "Recommended: Vodka Continued / Vodka / VIctory (via AmericasLauncher) with D3D12 + DLSS/FSR runtimes installed.";
-    [JsonPropertyName("game_advisory")] public string GameAdvisory { get; set; } = "Required: GTA VI compatible with FasterMP Build 214 (Protocol 11).";
+    [JsonPropertyName("game_advisory")] public string GameAdvisory { get; set; } = "Required: GTA VI compatible with FasterMP Build 215 (Protocol 11).";
     [JsonPropertyName("server_address")] public string? ServerAddress { get; set; }
     [JsonPropertyName("server_fingerprint")] public string? ServerFingerprint { get; set; }
     [JsonPropertyName("files")] public List<ModFileEntry> Files { get; set; } = new();
@@ -100,13 +100,13 @@ public sealed class DiagnosticsSnapshot
     public bool GithubOnline { get; set; } = true;
     public bool FailsafeUnlocked { get; set; }
     public string FailsafeReason { get; set; } = "Locked — normal online services are reachable.";
-    public string MirrorSource { get; set; } = "Built-in Pinned Build 214";
+    public string MirrorSource { get; set; } = "Built-in Pinned Build 215";
     public PingResult Ping { get; set; } = new(true, 0, "US-East · Direct-Join Ready");
 }
 
 public sealed class EnvyEngine
 {
-    public const string AppVersion = "2.10.0";
+    public const string AppVersion = "2.11.0";
     public const string DefaultServerAddress = "proxy.3nv7.tech:30120";
     public const string DefaultServerFingerprint = "919883f386253a93cd0e2a7b50d7131ee14221b1c9b44196b7eea46d1125a9d7";
     public const string DefaultMirrorManifestUrl = "https://cdn.3nv7.tech/envy/manifest.json";
@@ -114,15 +114,15 @@ public sealed class EnvyEngine
     public const string DiscordInviteUrl = "https://discord.gg/wF3pHWHv3b";
     public const string WebView2DownloadUrl = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
 
-    // Verified Build-214 SHA-256 hashes from official https://fastermp.app/downloads/update.json
+    // Verified Build-215 SHA-256 hashes from official https://fastermp.app/downloads/update.json
     public static readonly ModManifest BuiltInManifest = new()
     {
-        Build = 214,
+        Build = 215,
         Protocol = 11,
         LauncherVersion = AppVersion,
         LauncherDownloadUrl = "https://cdn.3nv7.tech/envy/EnvyPlayv2.exe",
         RunnerAdvisory = "Recommended: Vodka Continued / Vodka / VIctory (via AmericasLauncher) with D3D12 + DLSS/FSR runtimes installed.",
-        GameAdvisory = "Required: GTA VI compatible with FasterMP Build 214 (Protocol 11).",
+        GameAdvisory = "Required: GTA VI compatible with FasterMP Build 215 (Protocol 11).",
         ServerAddress = DefaultServerAddress,
         ServerFingerprint = DefaultServerFingerprint,
         Files = new List<ModFileEntry>
@@ -130,15 +130,15 @@ public sealed class EnvyEngine
             new()
             {
                 Name = "sixm.dll",
-                Sha256 = "c10d36f76b7bd0e8ff12d1824d28e95e455a114b80836b188f3ba3ffaba64061",
-                Url = "https://cdn.3nv7.tech/envy/214/sixm.dll",
+                Sha256 = "c537232436688c358c5d05531b36d20e302765654b63ce9a02f4a53b6cd3f7fd",
+                Url = "https://cdn.3nv7.tech/envy/215/sixm.dll",
                 FallbackUrl = "https://fastermp.app/downloads/sixm.dll"
             },
             new()
             {
                 Name = "sixm_host.dll",
-                Sha256 = "e0425a709b9c8a524e3d43d4de42dd99fd14444c03f85a271afe26273ae18d41",
-                Url = "https://cdn.3nv7.tech/envy/214/sixm_host.dll",
+                Sha256 = "430a51f463d30af66ffbeed43a80d21a75ca9cd9dd93e0b9a642973ef47cd188",
+                Url = "https://cdn.3nv7.tech/envy/215/sixm_host.dll",
                 FallbackUrl = "https://fastermp.app/downloads/sixm_host.dll"
             }
         }
