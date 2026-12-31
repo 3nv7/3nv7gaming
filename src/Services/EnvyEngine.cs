@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Net.NetworkInformation;
@@ -106,7 +107,13 @@ public sealed class DiagnosticsSnapshot
 
 public sealed class EnvyEngine
 {
-    public const string AppVersion = "2.11.0";
+    public const string AppVersion = "3.0.0";
+    public const string ViMpVersion = "v0.4.0-beta.3";
+    public const string ViMpZipUrl = "https://github.com/VI-MP/VI-MP/releases/download/v0.4.0-beta.3/VI-MP-v0.4.0-beta.3-windows-x64.zip";
+    public const string ViMpZipSha256 = "91f093378bd1c574ede914bdd797d996f4a31d9cd8543cc64e02abba8a9da292";
+    public const string SawgrassVersion = "v0.4.6";
+    public const string SawgrassExeUrl = "https://github.com/grass-mp/sawgrass/releases/download/v0.4.6/SawgrassLauncher.exe";
+    public const string SawgrassExeSha256 = "ef52f97110ce974a15aba853868d4d79a1daeff4f1ef8baf7189450f2197e7b9";
     public const string DefaultServerAddress = "proxy.3nv7.tech:30120";
     public const string DefaultServerFingerprint = "919883f386253a93cd0e2a7b50d7131ee14221b1c9b44196b7eea46d1125a9d7";
     public const string DefaultMirrorManifestUrl = "https://cdn.3nv7.tech/envy/manifest.json";
@@ -2431,6 +2438,154 @@ public sealed class EnvyEngine
     public static void OpenExternalUrl(string url)
     {
         try { Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true }); } catch { }
+    }
+
+    public string PlatformsRoot => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "EnvyPlayv2", "platforms");
+
+    public string ViMpDir => Path.Combine(PlatformsRoot, "vimp");
+    public string SawgrassDir => Path.Combine(PlatformsRoot, "sawgrass");
+
+    public string? FindViMpExe()
+    {
+        var localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var roots = new[]
+        {
+            ViMpDir,
+            Path.Combine(localApp, "VI-MP"),
+            Path.Combine(localApp, "Programs", "VI-MP"),
+            Path.Combine(localApp, "VIMP"),
+        };
+        foreach (var r in roots)
+        {
+            if (!Directory.Exists(r)) continue;
+            try
+            {
+                var exes = Directory.EnumerateFiles(r, "*.exe", SearchOption.AllDirectories)
+                    .Where(f => !Path.GetFileName(f).Contains("unins", StringComparison.OrdinalIgnoreCase) &&
+                                !Path.GetFileName(f).Contains("crash", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                var pref = exes.FirstOrDefault(f => Path.GetFileName(f).Contains("launcher", StringComparison.OrdinalIgnoreCase))
+                        ?? exes.FirstOrDefault(f => Path.GetFileName(f).Contains("vimp", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(f).Contains("vi-mp", StringComparison.OrdinalIgnoreCase))
+                        ?? exes.FirstOrDefault();
+                if (!string.IsNullOrEmpty(pref)) return pref;
+            }
+            catch { }
+        }
+        return null;
+    }
+
+    public string? FindSawgrassExe()
+    {
+        var localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var candidates = new[]
+        {
+            Path.Combine(SawgrassDir, "SawgrassLauncher.exe"),
+            Path.Combine(localApp, "Sawgrass", "SawgrassLauncher.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "SawgrassLauncher.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "SawgrassLauncher.exe"),
+        };
+        foreach (var c in candidates)
+        {
+            if (File.Exists(c)) return c;
+        }
+        return null;
+    }
+
+    public async Task<(bool Ok, string Message)> InstallAndLaunchViMpAsync(
+        Action<int, string>? onProgress = null,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var exe = FindViMpExe();
+            if (string.IsNullOrEmpty(exe))
+            {
+                Directory.CreateDirectory(ViMpDir);
+                var zipPath = Path.Combine(ViMpDir, "vimp.zip.tmp");
+                onProgress?.Invoke(18, $"Downloading VI:MP {ViMpVersion} (14.3 MB)…");
+                using (var resp = await _http.GetAsync(ViMpZipUrl, HttpCompletionOption.ResponseHeadersRead, ct))
+                {
+                    resp.EnsureSuccessStatusCode();
+                    await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                    await using var dst = File.Create(zipPath);
+                    await src.CopyToAsync(dst, ct);
+                }
+                onProgress?.Invoke(62, "Verifying VI:MP SHA-256 checksum…");
+                var sha = ComputeSha256(zipPath);
+                if (!sha.Equals(ViMpZipSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    File.Delete(zipPath);
+                    return (false, "VI:MP download SHA-256 verification failed — aborted for safety.");
+                }
+                onProgress?.Invoke(78, "Extracting VI:MP into isolated folder…");
+                ZipFile.ExtractToDirectory(zipPath, ViMpDir, overwriteFiles: true);
+                try { File.Delete(zipPath); } catch { }
+                exe = FindViMpExe();
+                if (string.IsNullOrEmpty(exe))
+                    return (false, "VI:MP extracted, but no launcher executable was found.");
+            }
+            onProgress?.Invoke(94, $"Starting VI:MP ({Path.GetFileName(exe)})…");
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = exe,
+                WorkingDirectory = Path.GetDirectoryName(exe) ?? ViMpDir,
+                UseShellExecute = true
+            });
+            onProgress?.Invoke(100, $"VI:MP {ViMpVersion} launched!");
+            return (true, $"VI:MP ({ViMpVersion}) is running — browse servers or join directly inside VI:MP!");
+        }
+        catch (Exception ex)
+        {
+            return (false, "VI:MP launch failed: " + ex.Message);
+        }
+    }
+
+    public async Task<(bool Ok, string Message)> InstallAndLaunchSawgrassAsync(
+        Action<int, string>? onProgress = null,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var exe = FindSawgrassExe();
+            if (string.IsNullOrEmpty(exe))
+            {
+                Directory.CreateDirectory(SawgrassDir);
+                var tmp = Path.Combine(SawgrassDir, "SawgrassLauncher.exe.tmp");
+                var finalExe = Path.Combine(SawgrassDir, "SawgrassLauncher.exe");
+                onProgress?.Invoke(20, $"Downloading Sawgrass Launcher {SawgrassVersion} (7.3 MB)…");
+                using (var resp = await _http.GetAsync(SawgrassExeUrl, HttpCompletionOption.ResponseHeadersRead, ct))
+                {
+                    resp.EnsureSuccessStatusCode();
+                    await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                    await using var dst = File.Create(tmp);
+                    await src.CopyToAsync(dst, ct);
+                }
+                onProgress?.Invoke(72, "Verifying Sawgrass SHA-256 checksum…");
+                var sha = ComputeSha256(tmp);
+                if (!sha.Equals(SawgrassExeSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    File.Delete(tmp);
+                    return (false, "Sawgrass Launcher SHA-256 verification failed — aborted for safety.");
+                }
+                File.Move(tmp, finalExe, overwrite: true);
+                exe = finalExe;
+            }
+            onProgress?.Invoke(94, $"Starting Sawgrass Launcher {SawgrassVersion}…");
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = exe,
+                WorkingDirectory = Path.GetDirectoryName(exe) ?? SawgrassDir,
+                UseShellExecute = true
+            });
+            onProgress?.Invoke(100, $"Sawgrass {SawgrassVersion} launched!");
+            return (true, $"Sawgrass Launcher ({SawgrassVersion}) is running — open its server list to play!");
+        }
+        catch (Exception ex)
+        {
+            return (false, "Sawgrass launch failed: " + ex.Message);
+        }
     }
 }
 

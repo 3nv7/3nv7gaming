@@ -33,7 +33,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "EnvyPlay v2 — ENVY Direct & Failsafe Launcher";
+        Text = "EnvyPlay v3 — ENVY Multi-Platform Hub (FasterMP · VI:MP · Sawgrass)";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(6, 7, 20);
@@ -212,6 +212,10 @@ public sealed class MainForm : Form
             manifestLauncherUrl = diag.ActiveManifest.LauncherDownloadUrl ?? "",
             runnerAdvisory = diag.ActiveManifest.RunnerAdvisory,
             gameAdvisory = diag.ActiveManifest.GameAdvisory,
+            vimpInstalled = _engine.FindViMpExe() != null,
+            sawgrassInstalled = _engine.FindSawgrassExe() != null,
+            vimpVersion = EnvyEngine.ViMpVersion,
+            sawgrassVersion = EnvyEngine.SawgrassVersion,
             checks = diag.Checks
         });
     }
@@ -248,7 +252,46 @@ public sealed class MainForm : Form
                     break;
                 case "open_url":
                     if (root.TryGetProperty("url", out var u) && !string.IsNullOrWhiteSpace(u.GetString()))
-                        EnvyEngine.OpenExternalUrl(u.GetString()!);
+                    {
+                        var url = u.GetString()!.Trim();
+                        string[] allowed =
+                        {
+                            "https://fastermp.app",
+                            "https://vimp.app",
+                            "https://sawgrass.online",
+                            "https://discord.gg/",
+                            "https://github.com/3nv7/",
+                            "https://github.com/VI-MP/",
+                            "https://github.com/grass-mp/",
+                            "https://cdn.3nv7.tech/"
+                        };
+                        if (Array.Exists(allowed, p => url.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+                            EnvyEngine.OpenExternalUrl(url);
+                    }
+                    break;
+                case "launch_vimp":
+                    if (_busy) return;
+                    _busy = true;
+                    try
+                    {
+                        var (vOk, vMsg) = await _engine.InstallAndLaunchViMpAsync(
+                            (pct, txt) => PostToUi(new { type = "progress", pct, text = txt }));
+                        PostToUi(new { type = "done", ok = vOk, text = vMsg });
+                        await PushStateAsync();
+                    }
+                    finally { _busy = false; }
+                    break;
+                case "launch_sawgrass":
+                    if (_busy) return;
+                    _busy = true;
+                    try
+                    {
+                        var (sgOk, sgMsg) = await _engine.InstallAndLaunchSawgrassAsync(
+                            (pct, txt) => PostToUi(new { type = "progress", pct, text = txt }));
+                        PostToUi(new { type = "done", ok = sgOk, text = sgMsg });
+                        await PushStateAsync();
+                    }
+                    finally { _busy = false; }
                     break;
                 case "refresh":
                     await PushStateAsync();

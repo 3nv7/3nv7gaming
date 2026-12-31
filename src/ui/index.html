@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EnvyPlay v2 — ENVY Direct &amp; Failsafe Launcher</title>
+<title>EnvyPlay v3 — ENVY Multi-Platform Hub (FasterMP · VI:MP · Sawgrass)</title>
 <style>
   :root{
     --bg:#060714; --panel:rgba(12,14,32,.78); --panel-hi:rgba(16,19,44,.9);
@@ -240,8 +240,8 @@
   <header class="titlebar">
     <div class="tb-drag" id="dragBar">
       <span class="tb-mark">E</span>
-      <span>ENVYPLAY v2</span>
-      <span class="tb-ver" id="tbVer">v2.5.0</span>
+      <span>ENVYPLAY</span>
+      <span class="tb-ver" id="tbVer">v3.0.0</span>
       <span class="tb-pill" id="readyPill" title="Open Launch Readiness Checklist"><i></i><span id="readyPillTxt">Checking System…</span></span>
     </div>
     <div class="tb-win">
@@ -255,6 +255,9 @@
   <nav class="rail">
     <button class="on" data-tab="home" title="Play &amp; Launch">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button data-tab="platforms" title="Platforms &amp; Server Lists (FasterMP · VI:MP · Sawgrass)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
     </button>
     <button data-tab="checklist" title="Launch Readiness Checklist">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -325,6 +328,7 @@
           <div class="foot-meta">
             <span>Direct Endpoint: <code id="footAddr">proxy.3nv7.tech:30120</code></span>
             <div class="link-row">
+              <button class="link-btn" id="btnOpenPlatformsHome" title="Open FasterMP, VI:MP &amp; Sawgrass Hub and Server Lists">VI:MP &amp; Sawgrass</button>
               <button class="link-btn" id="btnOpenSixmHome" title="Open the connected FasterMP Windows Launcher app (pre-synced with your runner &amp; game)">FasterMP App</button>
               <button class="link-btn" id="btnSyncAmericasHome" title="Import runner, game path, DLSS/FSR settings &amp; working mods from AmericasLauncher">Sync AmericasLauncher</button>
               <button class="link-btn" id="btnCopyJoinHome" title="Copy F9 console direct join command (works even if master list is offline)">Copy F9 Join</button>
@@ -355,15 +359,83 @@
         </div>
 
         <div class="card">
-          <span class="card-tag">Live Now · Build 210</span>
-          <h3>LCPD Police, Car Mods &amp; Decor</h3>
+          <span class="card-tag">Live Now · Build 215 · Multi-Platform Hub</span>
+          <h3>FasterMP, VI:MP &amp; Sawgrass in One App</h3>
           <div class="news-list">
-            <div class="news-item"><b>LCPD Police Career &amp; MDT (F5)</b><small>Walk-in 2-floor Hamlet PD HQ, 10-min salary, tickets, impound, uniforms, fleet &amp; 100+ MPH speeding calls.</small></div>
-            <div class="news-item"><b>Owned-Car Mod Sync &amp; Vanity Plates</b><small>Native Mod Shop builds save permanently to your Garage &amp; sync to friends + $500 custom plates.</small></div>
-            <div class="news-item"><b>Decor Studio &amp; Native GTA VI GPS</b><small>Customize houses with raycast placement + real minimap road routes everywhere.</small></div>
+            <div class="news-item"><b>All-in-One GTA VI Multiplayer Hub</b><small>Launch ENVY RP on FasterMP Build 215, or switch to VI:MP &amp; Sawgrass in isolated folders with zero DLL conflicts.</small></div>
+            <div class="news-item"><b>Real-Door Housing, ENVY Inventory &amp; ATMs</b><small>HEADKNOCKA Housing + 735-piece furniture shop, drag-and-drop ENVY Inventory (byBlckPhantom) &amp; 3D SM-ATMs.</small></div>
+            <div class="news-item"><b>XEL 1.2 Character Studio &amp; Dual Phones</b><small>+198 hairstyles, +533 tattoos, +3,300 clothes, 3D In-Hand Phone + ENVY Duo Phone (K) with X &amp; Tinder.</small></div>
           </div>
         </div>
       </aside>
+    </div>
+
+    <!-- TAB 1B: PLATFORMS & SERVER LISTS -->
+    <div class="view" id="v-platforms">
+      <div class="full-pane">
+        <div class="card mint">
+          <div class="card-head">
+            <div>
+              <span class="card-tag">Multiplayer Hub · Isolated Installs (Zero Conflicts)</span>
+              <h3>GTA VI Multiplayer Platforms &amp; Server Lists</h3>
+            </div>
+            <span class="chip live"><i></i>3 Platforms Supported</span>
+          </div>
+          <p>Switch cleanly between <b>FasterMP</b>, <b>VI:MP</b>, and <b>Sawgrass</b>. Each platform installs into its own isolated folder inside <code>%LocalAppData%\EnvyPlayv2\platforms\</code> with SHA-256 verification so FasterMP DLLs never collide.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <span class="card-tag">Primary · Embedded Build 215</span>
+              <h3>FasterMP — ENVY RP &amp; Global Server List</h3>
+            </div>
+            <div class="link-row">
+              <button class="btn-mini mint" id="btnPlatPlayEnvy">Play &amp; Fly Into ENVY</button>
+              <button class="btn-mini" id="btnPlatFasterMpServers">FasterMP Server List ↗</button>
+              <button class="btn-mini" id="btnPlatEnvyProfile">ENVY RP Page ↗</button>
+            </div>
+          </div>
+          <p>FasterMP Build 215 is embedded directly inside EnvyPlay for 1-click auto-install into your Vodka Continued / Vodka runner.</p>
+          <div style="margin-top:10px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,79,216,.24);background:rgba(10,6,22,.65)">
+            <iframe src="https://fastermp.app/embed/envyrp-e8b655cb8ab65e6e5899cb9e" title="ENVY RP Live Server Status" width="100%" height="164" style="border:0;display:block" loading="lazy"></iframe>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card gold">
+            <div class="card-head">
+              <div>
+                <span class="card-tag">Alternative Engine · <span id="vimpVerTag">v0.4.0-beta.3</span></span>
+                <h3>VI:MP Multiplayer</h3>
+              </div>
+              <span class="chip" id="vimpStatusChip">Not Installed</span>
+            </div>
+            <p>Independent GTA VI multiplayer platform with its own launcher &amp; server browser. Downloads official Windows x64 release (14.3 MB), verifies SHA-256, and launches cleanly.</p>
+            <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-mini gold" id="btnLaunchViMp">Install &amp; Launch VI:MP</button>
+              <button class="btn-mini" id="btnViMpSite">VI:MP Website &amp; Servers ↗</button>
+              <button class="btn-mini" id="btnViMpDiscord">VI:MP Discord ↗</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="card-tag">Alternative Engine · <span id="sawgrassVerTag">v0.4.6</span></span>
+                <h3>Sawgrass (Grass-MP)</h3>
+              </div>
+              <span class="chip" id="sawgrassStatusChip">Not Installed</span>
+            </div>
+            <p>Open-source GTA VI multiplayer launcher &amp; community server browser. Downloads official <code>SawgrassLauncher.exe</code> (7.3 MB), verifies SHA-256, and starts right up.</p>
+            <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-mini mint" id="btnLaunchSawgrass">Install &amp; Launch Sawgrass</button>
+              <button class="btn-mini" id="btnSawgrassSite">Sawgrass Website ↗</button>
+              <button class="btn-mini" id="btnSawgrassDiscord">Sawgrass Discord ↗</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- TAB 2: LAUNCH READINESS CHECKLIST -->
@@ -663,6 +735,30 @@
   $('btnSyncFailsafe').onclick = triggerModSync;
 
   $('btnCopyJoinHome').onclick = () => send({ action: 'copy_join' });
+  $('btnOpenPlatformsHome').onclick = () => switchTab('platforms');
+  $('btnPlatPlayEnvy').onclick = () => { switchTab('home'); $('playBtn').click(); };
+  $('btnPlatFasterMpServers').onclick = () => send({ action: 'open_url', url: 'https://fastermp.app/servers' });
+  $('btnPlatEnvyProfile').onclick = () => send({ action: 'open_url', url: 'https://fastermp.app/servers/envyrp-e8b655cb8ab65e6e5899cb9e' });
+  $('btnLaunchViMp').onclick = () => {
+    if (busy) return;
+    if (!hasHost) return showToast('Preview mode — run EnvyPlayv2.exe to install & launch VI:MP!');
+    setBusy(true, 'Launching VI:MP…');
+    $('progPct').textContent = '15%'; $('progBar').style.width = '15%';
+    $('progStatus').textContent = 'Preparing VI:MP (SHA-256 verified)…';
+    send({ action: 'launch_vimp' });
+  };
+  $('btnViMpSite').onclick = () => send({ action: 'open_url', url: 'https://vimp.app' });
+  $('btnViMpDiscord').onclick = () => send({ action: 'open_url', url: 'https://discord.gg/PAAVfqVw6M' });
+  $('btnLaunchSawgrass').onclick = () => {
+    if (busy) return;
+    if (!hasHost) return showToast('Preview mode — run EnvyPlayv2.exe to install & launch Sawgrass!');
+    setBusy(true, 'Launching Sawgrass…');
+    $('progPct').textContent = '15%'; $('progBar').style.width = '15%';
+    $('progStatus').textContent = 'Preparing Sawgrass Launcher (SHA-256 verified)…';
+    send({ action: 'launch_sawgrass' });
+  };
+  $('btnSawgrassSite').onclick = () => send({ action: 'open_url', url: 'https://sawgrass.online' });
+  $('btnSawgrassDiscord').onclick = () => send({ action: 'open_url', url: 'https://discord.gg/gvYN6hWGsa' });
   $('btnOpenSixmHome').onclick = () => send({ action: 'open_sixm' });
   $('btnBrowseSixm').onclick = () => send({ action: 'browse_sixm' });
   $('btnSyncSixmSet').onclick = triggerModSync;
@@ -717,11 +813,25 @@
     gEl.classList.toggle('warn', !d.gameExePath);
     const sEl = $('sixmBadge');
     if (sEl) {
-      if (d.modsReady) { sEl.textContent = `Build ${d.sixmBuild || 214} ✓`; sEl.className = ''; }
+      if (d.modsReady) { sEl.textContent = `Build ${d.sixmBuild || 215} ✓`; sEl.className = ''; }
       else if (d.sixmLauncherFound && d.sixmBuild > 0) { sEl.textContent = `Build ${d.sixmBuild} ✓`; sEl.className = ''; }
       else if (d.sixmLauncherFound) { sEl.textContent = 'Linked ✓'; sEl.className = ''; }
       else { sEl.textContent = 'Click Sync'; sEl.className = 'warn'; }
     }
+
+    // Multi-Platform Hub status (VI:MP & Sawgrass)
+    if ($('vimpVerTag') && d.vimpVersion) $('vimpVerTag').textContent = d.vimpVersion;
+    if ($('sawgrassVerTag') && d.sawgrassVersion) $('sawgrassVerTag').textContent = d.sawgrassVersion;
+    if ($('vimpStatusChip')) {
+      $('vimpStatusChip').textContent = d.vimpInstalled ? 'Installed ✓' : '1-Click Install';
+      $('vimpStatusChip').className = 'chip' + (d.vimpInstalled ? ' live' : '');
+    }
+    if ($('btnLaunchViMp')) $('btnLaunchViMp').textContent = d.vimpInstalled ? 'Launch VI:MP' : 'Install & Launch VI:MP';
+    if ($('sawgrassStatusChip')) {
+      $('sawgrassStatusChip').textContent = d.sawgrassInstalled ? 'Installed ✓' : '1-Click Install';
+      $('sawgrassStatusChip').className = 'chip' + (d.sawgrassInstalled ? ' live' : '');
+    }
+    if ($('btnLaunchSawgrass')) $('btnLaunchSawgrass').textContent = d.sawgrassInstalled ? 'Launch Sawgrass' : 'Install & Launch Sawgrass';
 
     $('footAddr').textContent = d.serverAddress || 'proxy.3nv7.tech:30120';
     $('directCmdBox').textContent = d.directJoinCmd || '';
@@ -780,7 +890,7 @@
     latestLauncherUrl = d.manifestLauncherUrl || '';
     $('btnDlLauncher').style.display = (updAvail && latestLauncherUrl) ? 'inline-block' : 'none';
 
-    $('updModTxt').textContent = `ENVY expects Build ${d.manifestBuild || 210} (Protocol 11) · Mods folder: ${d.modsDir || 'Select runner first'}`;
+    $('updModTxt').textContent = `ENVY expects Build ${d.manifestBuild || 215} (Protocol 11) · Mods folder: ${d.modsDir || 'Select runner first'}`;
     $('updRunnerTxt').textContent = `${d.runnerFileInfo || 'Not detected'} — ${d.runnerAdvisory || ''}`;
     $('updGameTxt').textContent = `${d.gameAdvisory || ''}`;
     const fsUnlocked = d.failsafeUnlocked === true;
